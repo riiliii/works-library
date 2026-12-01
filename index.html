@@ -130,4 +130,27 @@ else if(a==='edit'){var w=works.filter(function(x){return x.id==b.dataset.id})[0
 else if(a==='back'){S.v='list'}
 else if(a==='tk'){var k=document.getElementById('tk').value.replace(/\s/g,'');if(k){TOKEN=k;try{localStorage.setItem('tmdb-token',k)}catch(e){}}}
 else if(a==='tkdel'){TOKEN='';S.res=[];S.msg='';try{localStorage.removeItem('tmdb-token')}catch(e){}}
-else if(a==='pick'){pick(+v
+else if(a==='pick'){pick(+v);return}
+else if(a==='unpick'){S.d.poster='';S.d.year='';S.d.overview='';S.d.cast=[]}
+else if(a==='dge'){S.d.genre=v}else if(a==='dst'){S.d.status=v}
+else if(a==='tag'){var i=S.d.tags.indexOf(v);i>=0?S.d.tags.splice(i,1):S.d.tags.push(v)}
+else if(a==='ntag'){S.ntag=!S.ntag}
+else if(a==='tagadd'){doTagAdd()}
+else if(a==='fav'){S.d.fav=!S.d.fav}
+else if(a==='save'){var t=document.getElementById('ti').value.trim();if(!t){document.getElementById('rq').style.display='';document.getElementById('ti').focus();return}S.d.title=t;if(S.edit)delete S.d.sample;
+if(S.edit){works=works.map(function(x){return x.id===S.edit?Object.assign({id:x.id},S.d):x})}else{S.d.id=Date.now();works.push(S.d)}save();S.v='list';S.st='';S.ge='';S.q=''}
+else if(a==='del'){if(!S.del){S.del=true}else{works=works.filter(function(x){return x.id!==S.edit});save();S.v='list'}}
+else if(a==='sample'){['サンプル作品 1','サンプル作品 2','サンプル作品 3','サンプル作品 4','サンプル作品 5','サンプル作品 6'].forEach(function(t,i){works.push({id:Date.now()+i,sample:true,title:t,genre:GE[i%5],status:ST[i%4],score:100-i*5,tags:[],fav:i%3===0})});save()}
+render();if(a==='ntag'&&S.ntag){var nt=document.getElementById('nt');if(nt)nt.focus()}if(a!=='menu'&&a!=='rm'&&a!=='so'&&a!=='ntag'&&a!=='tag')window.scrollTo(0,0)});
+document.addEventListener('input',function(e){var t=e.target;
+if(t.id==='sc'){S.d.score=+t.value;document.getElementById('sv').textContent=t.value;document.getElementById('sl').textContent=lbl(+t.value)}
+else if(t.id==='ti'){S.d.title=t.value;document.getElementById('rq').style.display=t.value.trim()?'none':''}
+else if(t.id==='ts'){S.tq=t.value;clearTimeout(TM);TM=setTimeout(function(){search(S.tq)},450)}
+else if(t.id==='lq'){S.q=t.value;var l=filtered();document.getElementById('grid').innerHTML=gridHtml(l);document.getElementById('cnt').textContent='全 '+l.length+' 作品'}
+else if(t.id==='hq'){S.v='list';S.q=t.value;S.st='';S.ge='';render();var q=document.getElementById('lq');q.focus();q.setSelectionRange(q.value.length,q.value.length)}});
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id==='nt'){e.preventDefault();doTagAdd();render()}});
+render();
+</script>
+</body>
+</html>
+                         
