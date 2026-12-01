@@ -167,6 +167,7 @@ else if(a==='fav'){S.d.fav=!S.d.fav}
 else if(a==='save'){var t=document.getElementById('ti').value.trim();if(!t){document.getElementById('rq').style.display='';document.getElementById('ti').focus();return}S.d.title=t;if(S.edit)delete S.d.sample;
 if(S.edit){works=works.map(function(x){return x.id===S.edit?Object.assign({id:x.id},S.d):x})}else{S.d.id=Date.now();works.push(S.d)}save();S.v='list';S.st='';rf();S.q=''}
 else if(a==='del'){if(!S.del){S.del=true}else{works=works.filter(function(x){return x.id!==S.edit});save();S.v='list'}}
+else if(a==='sample'){['サンプル作品 1','サンプル作品 2','サンプル作品 3','サンプル作品 4','サンプル作品 5','サンプル作品 6'].forEach(function(t,i){works.push({id:Date.now()+i,sample:true,title:t,country:CO[i%6],kinds:[KI[i%3]],genres:[GN[i%20]],status:ST[i%4],score:[95,82,70,62,55,40][i],tags:[],fav:i%3===0})});save()}                                     
 render();if(a==='ntag'&&S.ntag){var nt=document.getElementById('nt');if(nt)nt.focus()}if(S.v!==pv)window.scrollTo(0,0)});
 document.addEventListener('input',function(e){var t=e.target;
 if(t.id==='sc'){S.d.score=+t.value;document.getElementById('sv').textContent=t.value}
