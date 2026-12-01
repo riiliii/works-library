@@ -18,8 +18,10 @@ button{border:0;cursor:pointer}
 h1{margin:0;font-size:24px;font-weight:700}
 h2{margin:0;font-size:16px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.stack{display:flex;flex-direction:column;gap:14px}
-.scroll{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.stack{display:flex;flex-direction:column;gap:20px}
+.scroll{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}
+.scroll{scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
 .chip{flex:none;height:40px;padding:0 16px;border-radius:20px;background:var(--sky);font-size:14px;white-space:nowrap}
 .chip.on{background:var(--acc);color:var(--aink);font-weight:500}
 .chip.lav{background:var(--lav)}.chip.mint{background:var(--mint)}.chip.gray{background:var(--gray)}
@@ -62,32 +64,36 @@ nav .fab{width:52px;height:52px;border-radius:26px;background:var(--acc);color:v
 <div id="app"></div>
 <nav><div id="nav"></div></nav>
 <script>
-var KEY='works-v1',ST=['見たい','視聴中','完了','保留'],GE=['韓ドラ','中ドラ','BL','アニメ','映画','その他'],TG=['溺愛','甘々','ハッピーエンド','ファンタジー','転生','コメディ','切ない'];
+var KEY='works-v1',ST=['見たい','視聴中','完了','保留'],GE=['日本ドラマ','韓国ドラマ','中国ドラマ','BL','アニメ','映画','その他'],TG=['溺愛','甘々','ハッピーエンド','ファンタジー','転生','コメディ','切ない'];
 var GR=[['#BFE3F7','#8CCBEF'],['#DDD3F5','#BBA9EC'],['#C9EFE0','#97DEC3']];
 var works=[];try{works=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
+works.forEach(function(w){if(w.genre==='韓ドラ')w.genre='韓国ドラマ';if(w.genre==='中ドラ')w.genre='中国ドラマ'});
+var CT=[];try{CT=JSON.parse(localStorage.getItem('tags-v1')||'[]')}catch(e){}
 var TOKEN='';try{TOKEN=localStorage.getItem('tmdb-token')||''}catch(e){}
 var TM=null;
-var S={menu:false,rm:false,v:'home',st:'',ge:'',q:'',sort:'new',edit:null,d:null,del:false,tq:'',res:[],msg:''};
+var S={menu:false,rm:false,v:'home',st:'',ge:'',q:'',sort:'new',edit:null,d:null,del:false,tq:'',res:[],msg:'',ntag:false};
 function save(){try{localStorage.setItem(KEY,JSON.stringify(works))}catch(e){}}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function lbl(s){return s>=100?'人生級':s>=95?'最高！':s>=90?'大好き':s>=85?'かなり良い':s>=80?'良かった':s>=70?'まあまあ':s>=60?'惜しい':'合わなかった'}
+function allTags(){var s=TG.slice();var add=function(t){if(s.indexOf(t)<0)s.push(t)};CT.forEach(add);works.forEach(function(w){(w.tags||[]).forEach(add)});return s}
+function hit(w,q){q=q.toLowerCase();return [w.title].concat(w.cast||[],w.tags||[]).some(function(s){return String(s).toLowerCase().indexOf(q)>=0})}
 function poster(w){var g=GR[w.id%3];return '<button class="p" data-a="edit" data-id="'+w.id+'"><div class="poster" style="background:linear-gradient(160deg,'+g[0]+','+g[1]+')">'+(w.poster?'<img src="'+esc(w.poster)+'" alt="'+esc(w.title)+'" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">':'')+(w.fav?'<span class="heart">♥</span>':'')+(w.score!=null&&w.status==='完了'?'<span class="badge">'+w.score+'</span>':'')+(w.poster?'':esc(w.title))+'</div><div class="cap">'+esc(w.genre)+' ・ '+esc(w.status)+'</div></button>'}
 function chips(list,cur,act,all){var h=all?'<button class="chip'+(cur===''?' on':'')+'" data-a="'+act+'" data-v="">すべて</button>':'';return h+list.map(function(x){return '<button class="chip'+(cur===x?' on':'')+'" data-a="'+act+'" data-v="'+x+'">'+x+'</button>'}).join('')}
-function filtered(){var l=works.filter(function(w){return(!S.st||(S.st==='fav'?w.fav:w.status===S.st))&&(!S.ge||w.genre===S.ge)&&(!S.q||w.title.toLowerCase().indexOf(S.q.toLowerCase())>=0)});var f=S.sort;return l.sort(function(a,b){return f==='score'?(b.score||0)-(a.score||0):f==='old'?a.id-b.id:f==='kana'?a.title.localeCompare(b.title,'ja'):b.id-a.id})}
+function filtered(){var l=works.filter(function(w){return(!S.st||(S.st==='fav'?w.fav:w.status===S.st))&&(!S.ge||w.genre===S.ge)&&(!S.q||hit(w,S.q))});var f=S.sort;return l.sort(function(a,b){return f==='score'?(b.score||0)-(a.score||0):f==='old'?a.id-b.id:f==='kana'?a.title.localeCompare(b.title,'ja'):b.id-a.id})}
 function gridHtml(l){return l.length?l.map(poster).join(''):''}
 function empty(){return '<div class="empty">まだ作品がありません<button class="chip" data-a="sample">サンプルを入れてみる</button></div>'}
 function home(){var c=function(s){return works.filter(function(w){return w.status===s}).length};var rec=works.slice().sort(function(a,b){return b.id-a.id}).slice(0,6);
-return '<div class="stack"><h1>My Collection</h1><input class="inp" id="hq" placeholder="作品を検索" aria-label="作品を検索"><div class="cards">'+
+return '<div class="stack"><h1>My Collection</h1><input class="inp" id="hq" placeholder="作品・出演者・タグを検索" aria-label="作品・出演者・タグを検索"><div class="cards">'+
 [['見たい','sky'],['視聴中','mint'],['完了','lav']].map(function(x){return '<button class="card" style="background:var(--'+x[1]+')" data-a="gost" data-v="'+x[0]+'"><b>'+c(x[0])+'</b><span>'+x[0]+'</span></button>'}).join('')+
 '<button class="card" style="background:var(--sky)" data-a="gost" data-v="fav"><b>'+works.filter(function(w){return w.fav}).length+'</b><span>お気に入り</span></button></div><div class="scroll">'+chips(GE,'','gog',false)+'</div><div class="row"><h2>最近追加した作品</h2><button class="lnk" data-a="gost" data-v="">すべて見る</button></div>'+(works.length?'<div class="grid">'+gridHtml(rec)+'</div>':empty())+'</div>'}
 function isSample(w){return w.sample||/^サンプル作品 \d/.test(w.title)}
 function menuHtml(){var o=[['new','追加が新しい順'],['old','追加が古い順'],['score','満足度が高い順'],['kana','タイトル順（五十音）']];var ns=works.filter(isSample).length;return '<div class="menu">'+o.map(function(x){return '<button class="mi" data-a="so" data-v="'+x[0]+'">'+(S.sort===x[0]?'✓ ':'　')+x[1]+'</button>'}).join('')+(ns?'<hr><button class="mi" data-a="rm">'+(S.rm?'本当に消す（'+ns+'件）':'サンプル作品を全部消す')+'</button>':'')+'</div>'}
-function list(){var l=filtered();return '<div class="stack"><h1>作品一覧</h1><input class="inp" id="lq" value="'+esc(S.q)+'" placeholder="タイトルで検索" aria-label="タイトルで検索"><div class="scroll">'+chips(ST,S.st,'st',true)+'</div><div class="scroll">'+chips(GE,S.ge,'ge',true)+'</div><div class="row"><span class="mut" id="cnt">全 '+l.length+' 作品</span><div style="position:relative"><button class="sel" data-a="menu" aria-haspopup="true" aria-label="並び替えとメニュー">並び替え <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>'+(S.menu?menuHtml():'')+'</div></div><div class="grid" id="grid">'+(works.length?gridHtml(l):empty())+'</div></div>'}
+function list(){var l=filtered();return '<div class="stack"><h1>作品一覧</h1><input class="inp" id="lq" value="'+esc(S.q)+'" placeholder="作品・出演者・タグを検索" aria-label="作品・出演者・タグを検索"><div class="scroll">'+chips(ST,S.st,'st',true)+'</div><div class="scroll">'+chips(GE,S.ge,'ge',true)+'</div><div class="row"><span class="mut" id="cnt">全 '+l.length+' 作品</span><div style="position:relative"><button class="sel" data-a="menu" aria-haspopup="true" aria-label="並び替えとメニュー">並び替え <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>'+(S.menu?menuHtml():'')+'</div></div><div class="grid" id="grid">'+(works.length?gridHtml(l):empty())+'</div></div>'}
 function api(path){return fetch('https://api.themoviedb.org/3'+path,{headers:{Authorization:'Bearer '+TOKEN,accept:'application/json'}}).then(function(r){if(r.status===401)throw new Error('401');if(!r.ok)throw new Error(String(r.status));return r.json()})}
 function resHtml(){if(S.msg)return '<div class="mut">'+S.msg+'</div>';return S.res.map(function(x,i){var t=x.title||x.name,d=(x.release_date||x.first_air_date||'').slice(0,4);return '<button class="ri" data-a="pick" data-v="'+i+'">'+(x.poster_path?'<img class="th" alt="" src="https://image.tmdb.org/t/p/w154'+x.poster_path+'">':'<span class="th"></span>')+'<span class="stack" style="gap:2px"><b style="font-size:14px">'+esc(t)+'</b><span class="mut">'+d+' ・ '+(x.media_type==='movie'?'映画':'TV')+'</span></span></button>'}).join('')}
 function upRes(){var el=document.getElementById('res');if(el)el.innerHTML=resHtml()}
 function search(q){q=q.trim();if(!q){S.res=[];S.msg='';upRes();return}S.msg='検索中…';upRes();api('/search/multi?language=ja-JP&include_adult=false&query='+encodeURIComponent(q)).then(function(j){if(S.tq.trim()!==q)return;S.res=(j.results||[]).filter(function(x){return x.media_type==='movie'||x.media_type==='tv'}).slice(0,6);S.msg=S.res.length?'':'見つかりませんでした';upRes()}).catch(function(e){S.res=[];S.msg=e.message==='401'?'キーが無効です。キーを削除して入れ直してください':'検索できませんでした。通信を確認してください';upRes()})}
-function guess(x){var g=x.genre_ids||[],oc=x.origin_country||[];if(g.indexOf(16)>=0)return 'アニメ';if(x.media_type==='movie')return '映画';if(oc.indexOf('KR')>=0)return '韓ドラ';if(oc.indexOf('CN')>=0)return '中ドラ';return 'その他'}
+function guess(x){var g=x.genre_ids||[],oc=x.origin_country||[];if(g.indexOf(16)>=0)return 'アニメ';if(x.media_type==='movie')return '映画';if(oc.indexOf('KR')>=0)return '韓国ドラマ';if(oc.indexOf('CN')>=0)return '中国ドラマ';if(oc.indexOf('JP')>=0)return '日本ドラマ';return 'その他'}
 function pick(i){var x=S.res[i];if(!x)return;var dt=x.release_date||x.first_air_date||'';S.d.title=x.title||x.name;S.d.genre=guess(x);S.d.poster=x.poster_path?'https://image.tmdb.org/t/p/w342'+x.poster_path:'';S.d.year=dt.slice(0,4);S.d.overview=x.overview||'';S.d.cast=[];S.res=[];S.msg='';S.tq='';
 return api('/'+x.media_type+'/'+x.id+'/credits?language=ja-JP').then(function(j){S.d.cast=(j.cast||[]).slice(0,5).map(function(c){return c.name})}).catch(function(){}).then(function(){render()})}
 function tmdbHtml(){if(!TOKEN)return '<div class="stack" style="gap:8px;padding:12px;border-radius:16px;background:var(--sky)"><div class="lab">TMDB連携（任意）</div><div class="mut">キーを貼ると、タイトル検索でポスターや出演者が自動で入ります</div><input class="inp" id="tk" placeholder="API Read Access Token を貼り付け" aria-label="TMDBのAPI Read Access Token"><button class="btn sub" data-a="tk">キーを保存</button></div>';
@@ -98,21 +104,22 @@ function add(){var d=S.d;return '<div class="stack"><div class="row" style="just
 '<div class="stack" style="gap:8px"><div class="lab">ジャンル</div><div class="scroll">'+chips(GE,d.genre,'dge',false)+'</div></div>'+
 '<div class="stack" style="gap:8px"><div class="lab">視聴状況</div><div class="scroll">'+chips(ST,d.status,'dst',false)+'</div></div>'+
 '<div><div class="row"><label class="lab" for="sc">満足度</label><span style="font-size:20px;font-weight:700"><span id="sv">'+d.score+'</span> <span class="mut" id="sl">'+lbl(d.score)+'</span></span></div><input id="sc" type="range" min="0" max="100" step="5" value="'+d.score+'"></div>'+
-'<div class="stack" style="gap:8px"><div class="lab">好みタグ</div><div class="scroll" style="flex-wrap:wrap">'+TG.map(function(t){return '<button class="chip'+(d.tags.indexOf(t)>=0?' on':' gray')+'" data-a="tag" data-v="'+t+'">'+t+'</button>'}).join('')+'</div></div>'+
+'<div class="stack" style="gap:8px"><div class="lab">好みタグ</div><div class="scroll" style="flex-wrap:wrap">'+allTags().map(function(t){return '<button class="chip'+(d.tags.indexOf(t)>=0?' on':' gray')+'" data-a="tag" data-v="'+esc(t)+'">'+esc(t)+'</button>'}).join('')+'<button class="chip lav" data-a="ntag">＋ 追加</button></div>'+(S.ntag?'<div class="row"><input class="inp" id="nt" placeholder="新しいタグ" aria-label="新しいタグ" style="flex:1"><button class="btn sub" data-a="tagadd" style="width:auto;padding:0 20px">追加</button></div>':'')+'</div>'+
 '<button class="chip'+(d.fav?' on':' lav')+'" data-a="fav" style="align-self:flex-start">'+(d.fav?'♥ お気に入り':'♡ お気に入りにする')+'</button>'+
 '<button class="btn" data-a="save">保存する</button>'+(S.edit?'<button class="btn sub" data-a="del">'+(S.del?'本当に削除する':'削除')+'</button>':'')+'</div>'}
 function render(){document.getElementById('app').innerHTML=(S.v==='home'?home():S.v==='list'?list():add())+'<p class="mut" style="font-size:11px;margin-top:24px">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>';
 var n=function(v,t,p){return '<button class="'+(S.v===v?'on':'')+'" data-a="nav" data-v="'+v+'"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>'+t+'</button>'};
 document.getElementById('nav').innerHTML=n('home','ホーム','<path d="M4 11l8-7 8 7v9H4z"/>')+'<button class="fab" data-a="new" aria-label="作品を追加"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>'+n('list','一覧','<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>')}
-function blank(){return{title:'',genre:'韓ドラ',status:'完了',score:80,tags:[],fav:false}}
+function blank(){return{title:'',genre:'韓国ドラマ',status:'完了',score:80,tags:[],fav:false}}
+function doTagAdd(){var el=document.getElementById('nt');var t=el?el.value.trim():'';if(t){if(allTags().indexOf(t)<0){CT.push(t);try{localStorage.setItem('tags-v1',JSON.stringify(CT))}catch(e){}}if(S.d.tags.indexOf(t)<0)S.d.tags.push(t)}S.ntag=false}
 document.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(!b){if(S.menu){S.menu=false;S.rm=false;render()}return}var a=b.dataset.a,v=b.dataset.v;if(a!=='menu'&&a!=='rm'){S.menu=false;S.rm=false}
 if(a==='nav'){S.v=v;if(v==='list'){S.st='';S.ge='';S.q=''}}
 else if(a==='gost'){S.v='list';S.st=v;S.ge='';S.q=''}
 else if(a==='gog'){S.v='list';S.ge=v;S.st='';S.q=''}
 else if(a==='st'){S.st=v}else if(a==='ge'){S.ge=v}
 else if(a==='so'){S.sort=v}else if(a==='menu'){S.menu=!S.menu;S.rm=false}else if(a==='rm'){if(!S.rm){S.rm=true}else{works=works.filter(function(x){return !isSample(x)});save();S.menu=false;S.rm=false}}
-else if(a==='new'){S.v='add';S.edit=null;S.d=blank();S.del=false;S.tq='';S.res=[];S.msg=''}
-else if(a==='edit'){var w=works.filter(function(x){return x.id==b.dataset.id})[0];S.v='add';S.edit=w.id;S.d=JSON.parse(JSON.stringify(w));S.del=false;S.tq='';S.res=[];S.msg=''}
+else if(a==='new'){S.v='add';S.edit=null;S.d=blank();S.del=false;S.tq='';S.res=[];S.msg='';S.ntag=false}
+else if(a==='edit'){var w=works.filter(function(x){return x.id==b.dataset.id})[0];S.v='add';S.edit=w.id;S.d=JSON.parse(JSON.stringify(w));S.del=false;S.tq='';S.res=[];S.msg='';S.ntag=false}
 else if(a==='back'){S.v='list'}
 else if(a==='tk'){var k=document.getElementById('tk').value.replace(/\s/g,'');if(k){TOKEN=k;try{localStorage.setItem('tmdb-token',k)}catch(e){}}}
 else if(a==='tkdel'){TOKEN='';S.res=[];S.msg='';try{localStorage.removeItem('tmdb-token')}catch(e){}}
@@ -120,19 +127,21 @@ else if(a==='pick'){pick(+v);return}
 else if(a==='unpick'){S.d.poster='';S.d.year='';S.d.overview='';S.d.cast=[]}
 else if(a==='dge'){S.d.genre=v}else if(a==='dst'){S.d.status=v}
 else if(a==='tag'){var i=S.d.tags.indexOf(v);i>=0?S.d.tags.splice(i,1):S.d.tags.push(v)}
+else if(a==='ntag'){S.ntag=!S.ntag}
+else if(a==='tagadd'){doTagAdd()}
 else if(a==='fav'){S.d.fav=!S.d.fav}
 else if(a==='save'){var t=document.getElementById('ti').value.trim();if(!t){document.getElementById('rq').style.display='';document.getElementById('ti').focus();return}S.d.title=t;if(S.edit)delete S.d.sample;
 if(S.edit){works=works.map(function(x){return x.id===S.edit?Object.assign({id:x.id},S.d):x})}else{S.d.id=Date.now();works.push(S.d)}save();S.v='list';S.st='';S.ge='';S.q=''}
 else if(a==='del'){if(!S.del){S.del=true}else{works=works.filter(function(x){return x.id!==S.edit});save();S.v='list'}}
 else if(a==='sample'){['サンプル作品 1','サンプル作品 2','サンプル作品 3','サンプル作品 4','サンプル作品 5','サンプル作品 6'].forEach(function(t,i){works.push({id:Date.now()+i,sample:true,title:t,genre:GE[i%5],status:ST[i%4],score:100-i*5,tags:[],fav:i%3===0})});save()}
-render();if(a!=='menu'&&a!=='rm'&&a!=='so')window.scrollTo(0,0)});
+render();if(a==='ntag'&&S.ntag){var nt=document.getElementById('nt');if(nt)nt.focus()}if(a!=='menu'&&a!=='rm'&&a!=='so'&&a!=='ntag'&&a!=='tag')window.scrollTo(0,0)});
 document.addEventListener('input',function(e){var t=e.target;
 if(t.id==='sc'){S.d.score=+t.value;document.getElementById('sv').textContent=t.value;document.getElementById('sl').textContent=lbl(+t.value)}
 else if(t.id==='ti'){S.d.title=t.value;document.getElementById('rq').style.display=t.value.trim()?'none':''}
 else if(t.id==='ts'){S.tq=t.value;clearTimeout(TM);TM=setTimeout(function(){search(S.tq)},450)}
 else if(t.id==='lq'){S.q=t.value;var l=filtered();document.getElementById('grid').innerHTML=gridHtml(l);document.getElementById('cnt').textContent='全 '+l.length+' 作品'}
 else if(t.id==='hq'){S.v='list';S.q=t.value;S.st='';S.ge='';render();var q=document.getElementById('lq');q.focus();q.setSelectionRange(q.value.length,q.value.length)}});
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id==='nt'){e.preventDefault();doTagAdd();render()}});
 render();
 </script>
 </body>
-</html>
