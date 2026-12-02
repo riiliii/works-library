@@ -78,9 +78,10 @@ save();
 var CT=[];try{CT=JSON.parse(localStorage.getItem('tags-v1')||'[]')}catch(e){}
 var TOKEN='';try{TOKEN=localStorage.getItem('tmdb-token')||''}catch(e){}
 var TM=null,LV='';
-var S={menu:false,rm:false,v:'home',from:'',st:'',fc:'',fk:[],fg:[],ft:[],q:'',sort:'new',edit:null,d:null,del:false,tq:'',res:[],msg:'',who:'',ntag:false,seasons:null,sn:0,sbase:'',sposter:'',syear:''};
+var FB=null,AU=null,SY={uid:'',uw:null,ut:null};
+var S={menu:false,rm:false,v:'home',from:'',st:'',fc:'',fk:[],fg:[],ft:[],q:'',sort:'new',edit:null,d:null,del:false,tq:'',res:[],msg:'',who:'',ntag:false,seasons:null,sn:0,sbase:'',sposter:'',syear:'',user:null,sync:''};
 function save(){try{localStorage.setItem(KEY,JSON.stringify(works))}catch(e){}}
-function saveCT(){try{localStorage.setItem('tags-v1',JSON.stringify(CT))}catch(e){}}
+function saveCT(){try{localStorage.setItem('tags-v1',JSON.stringify(CT))}catch(e){}pushCT()}
 function rf(){S.fc='';S.fk=[];S.fg=[];S.ft=[]}
 function rs(){S.seasons=null;S.sn=0}
 function tog(a,v){var i=a.indexOf(v);i>=0?a.splice(i,1):a.push(v)}
@@ -100,7 +101,7 @@ function hasCond(){return S.q||S.st||S.fc||S.fk.length||S.fg.length||S.ft.length
 function gridHtml(l){return l.length?l.map(poster).join(''):''}
 function empty(){return '<div class="empty">まだ作品がありません<button class="chip" data-a="sample">サンプルを入れてみる</button></div>'}
 function home(){var c=function(s){return works.filter(function(w){return w.status===s}).length};var rec=works.slice().sort(function(a,b){return b.id-a.id}).slice(0,6);
-return '<div class="stack"><h1>My Collection</h1><input class="inp" id="hq" placeholder="作品・出演者・タグを検索" aria-label="作品・出演者・タグを検索"><div class="cards">'+
+return '<div class="stack"><div class="row"><h1>My Collection</h1><button class="chip gray" data-a="nav" data-v="sync" style="height:36px;padding:0 12px;font-size:12px" aria-label="同期設定">'+(S.user?'同期 ON':'同期 OFF')+'</button></div><input class="inp" id="hq" placeholder="作品・出演者・タグを検索" aria-label="作品・出演者・タグを検索"><div class="cards">'+
 [['見たい','sky'],['視聴中','mint'],['視聴済','lav'],['保留','gray']].map(function(x){return '<button class="card" style="background:var(--'+x[1]+')" data-a="gost" data-v="'+x[0]+'"><b>'+c(x[0])+'</b><span>'+x[0]+'</span></button>'}).join('')+
 '<button class="card" style="background:var(--sky)" data-a="gost" data-v="fav"><b>'+works.filter(function(w){return w.fav}).length+'</b><span>お気に入り</span></button></div><div class="scroll">'+chips(KI,'','gok',false)+'</div><div class="row"><h2>最近追加した作品</h2><button class="lnk" data-a="nav" data-v="list">すべて見る</button></div>'+(works.length?'<div class="grid">'+gridHtml(rec)+'</div>':empty())+'</div>'}
 function isSample(w){return w.sample||/^サンプル作品 \d/.test(w.title)}
@@ -111,6 +112,27 @@ function filtersHtml(){return '<div class="stack" style="gap:12px"><div><div cla
 function sresHtml(){if(!hasCond())return '<div class="empty">キーワードを入れるか、条件を選ぶと、作品が出てきます</div>';var l=filtered();return '<div class="stack">'+sortRow(l.length).replace('全 ',l.length+' 件 / 全 ')+'<div class="grid">'+gridHtml(l)+'</div></div>'}
 function searchView(){return '<div class="stack"><h1>検索</h1><input class="inp" id="sq" value="'+esc(S.q)+'" placeholder="作品・出演者・タグ・メモを検索" aria-label="作品・出演者・タグ・メモを検索">'+filtersHtml()+'<div id="sres">'+sresHtml()+'</div></div>'}
 function tagsView(){return '<div class="stack"><h1>タグ</h1><div class="mut">タップすると、そのタグの作品を検索します</div><div class="row"><input class="inp" id="nt2" placeholder="新しいタグ" aria-label="新しいタグ" style="flex:1"><button class="btn sub" data-a="tagadd2" style="width:auto;padding:0 20px">追加</button></div><div class="stack" style="gap:8px">'+allTags().map(function(t){var n=works.filter(function(w){return w.tags.indexOf(t)>=0}).length;return '<button class="ri" style="min-height:52px" data-a="tgo" data-v="'+esc(t)+'"><b style="font-size:14px;flex:1">'+esc(t)+'</b><span class="mut">'+n+'件</span></button>'}).join('')+'</div></div>'}
+function getCfg(){try{return JSON.parse(localStorage.getItem('fb-config')||'null')}catch(e){return null}}
+function parseCfg(t){var o={};t.replace(/(\w+)\s*:\s*["']([^"']*)["']/g,function(_,k,v){o[k]=v});return(o.apiKey&&o.projectId&&o.appId)?o:null}
+function fmsg(t){S.sync=t;var el=document.getElementById('fmsg');if(el)el.textContent=t}
+function errMsg(e){var c=e&&e.code||'';return({'auth/invalid-credential':'メールかパスワードが違います','auth/wrong-password':'メールかパスワードが違います','auth/user-not-found':'メールかパスワードが違います','auth/email-already-in-use':'このメールは登録済みです。ログインしてください','auth/weak-password':'パスワードは6文字以上にしてください','auth/invalid-email':'メールの形式が正しくありません','auth/operation-not-allowed':'FirebaseでEmail/Passwordが有効になっていません','auth/network-request-failed':'通信できませんでした'})[c]||('エラー：'+(c||(e&&e.message)||'不明'))}
+function syncView(){var c=getCfg(),h='<div class="stack"><div class="row" style="justify-content:flex-start"><button class="chip gray" data-a="nav" data-v="home" style="width:44px;padding:0" aria-label="戻る">←</button><h1 style="font-size:20px">同期設定</h1></div>';
+if(S.user){h+='<div class="stack" style="gap:8px"><div class="lab">ログイン中</div><div class="mut">'+esc(S.user.email||'')+'</div><div class="mut" id="fmsg">'+esc(S.sync)+'</div></div><button class="btn sub" data-a="fblogout">ログアウト</button><button class="btn sub" data-a="fbreset">この端末の同期設定を削除</button><div class="mut">ログアウトしても、この端末のデータは消えません</div>'}
+else if(c){h+='<div class="mut">メールアドレスとパスワードで同期します。初めての場合は「新規登録」を押してください</div><input class="inp" id="fe" type="email" autocomplete="email" placeholder="メールアドレス" aria-label="メールアドレス"><input class="inp" id="fp" type="password" autocomplete="current-password" placeholder="パスワード（6文字以上）" aria-label="パスワード"><div class="req" id="fmsg" style="font-size:13px">'+esc(S.sync)+'</div><button class="btn" data-a="fblogin">ログイン</button><button class="btn sub" data-a="fbsignup">新規登録</button><button class="btn sub" data-a="fbreset">この端末の同期設定を削除</button>'}
+else{h+='<div class="mut">Firebaseの設定（firebaseConfig）を貼り付けてください。{ } の中身だけでも、constから全部でも大丈夫です</div><textarea class="inp" id="fc" placeholder="apiKey: ..., authDomain: ..., projectId: ..." aria-label="firebaseConfig" style="height:140px;padding:12px 18px;border-radius:16px;resize:none"></textarea><div class="req" id="fmsg" style="font-size:13px">'+esc(S.sync)+'</div><button class="btn" data-a="fbcfg">保存</button>'}
+return h+'</div>'}
+function fbInit(){if(FB)return Promise.resolve(FB);var cfg=getCfg();if(!cfg)return Promise.reject(new Error('設定がありません'));var B='https://www.gstatic.com/firebasejs/13.1.0/';return Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]).then(function(m){var app=m[0].initializeApp(cfg);FB={m:m,auth:m[1].getAuth(app),db:m[2].getFirestore(app)};return FB})}
+function fbBoot(){if(!getCfg()||AU)return;fbInit().then(function(f){AU=f.m[1].onAuthStateChanged(f.auth,function(u){S.user=u;if(u){SY.uid=u.uid;startSync(u);S.sync='同期中…'}else{SY.uid='';stopSync()}if(S.v==='home'||S.v==='sync')render()})}).catch(function(){S.sync='Firebaseを読み込めませんでした（通信を確認してください）';if(S.v==='sync')render()})}
+function fix(r){var w=JSON.parse(JSON.stringify(r));w.tags=w.tags||[];w.kinds=w.kinds||[];w.genres=w.genres||[];w.country=w.country||'';return w}
+function push(w){if(!SY.uid||!FB)return;w.u=w.u||w.id;var m=FB.m[2];m.setDoc(m.doc(FB.db,'users',SY.uid,'works',String(w.id)),JSON.parse(JSON.stringify(w))).catch(function(e){fmsg('保存エラー：'+(e.code||e.message))})}
+function pushDel(id){if(!SY.uid||!FB)return;var m=FB.m[2];m.setDoc(m.doc(FB.db,'users',SY.uid,'works',String(id)),{id:id,del:true,u:Date.now()}).catch(function(e){fmsg('保存エラー：'+(e.code||e.message))})}
+function pushCT(){if(!SY.uid||!FB)return;var m=FB.m[2];m.setDoc(m.doc(FB.db,'users',SY.uid,'meta','tags'),{list:CT}).catch(function(){})}
+function stopSync(){if(SY.uw){SY.uw();SY.uw=null}if(SY.ut){SY.ut();SY.ut=null}}
+function startSync(u){stopSync();var m=FB.m[2],first=true;
+SY.uw=m.onSnapshot(m.collection(FB.db,'users',u.uid,'works'),function(snap){var ch=false,remote={};snap.forEach(function(d){var r=d.data();remote[String(r.id)]=r;var l=works.filter(function(x){return String(x.id)===String(r.id)})[0];if(r.del){if(l&&(l.u||l.id)<=(r.u||0)){works=works.filter(function(x){return x!==l});ch=true}return}if(!l){works.push(fix(r));ch=true}else if((r.u||0)>(l.u||l.id)){works[works.indexOf(l)]=fix(r);ch=true}});
+if(first){first=false;works.forEach(function(l){var r=remote[String(l.id)];if(!r||(l.u||l.id)>(r.u||0))push(l)})}
+if(ch){save();if(S.v!=='add')render()}fmsg('同期済み（'+works.length+'件）')},function(err){fmsg(err.code==='permission-denied'?'権限エラー：Firestoreのルールを確認してください':'同期エラー：'+(err.code||err.message))});
+SY.ut=m.onSnapshot(m.doc(FB.db,'users',u.uid,'meta','tags'),function(s){var r=s.exists()?(s.data().list||[]):[],add=false;r.forEach(function(t){if(CT.indexOf(t)<0){CT.push(t);add=true}});if(add){try{localStorage.setItem('tags-v1',JSON.stringify(CT))}catch(e){}if(S.v==='tags')render()}if(CT.some(function(t){return r.indexOf(t)<0}))pushCT()},function(){})}
 function api(path){return fetch('https://api.themoviedb.org/3'+path,{headers:{Authorization:'Bearer '+TOKEN,accept:'application/json'}}).then(function(r){if(r.status===401)throw new Error('401');if(!r.ok)throw new Error(String(r.status));return r.json()})}
 function alPost(q,v){return fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:q,variables:v})}).then(function(r){if(!r.ok)throw new Error(String(r.status));return r.json()})}
 var CC={JP:'日本',KR:'韓国',CN:'中国',TH:'タイ',US:'アメリカ'},LC={ja:'日本',ko:'韓国',zh:'中国',cn:'中国',th:'タイ',en:'アメリカ'};
@@ -154,7 +176,7 @@ rankHtml(d)+
 '<button class="chip'+(d.fav?' on':' lav')+'" data-a="fav" style="align-self:flex-start">'+(d.fav?'♥ お気に入り':'♡ お気に入りにする')+'</button>'+
 '<button class="btn" data-a="save">保存する</button>'+(S.edit?'<button class="btn sub" data-a="del">'+(S.del?'本当に削除する':'削除')+'</button>':'')+'</div>'}
 function render(){var keep=LV===S.v,app=document.getElementById('app'),sc=[].map.call(app.querySelectorAll('.scroll'),function(e){return e.scrollLeft});
-var V={home:home,search:searchView,list:list,tags:tagsView,add:add};
+var V={home:home,search:searchView,list:list,tags:tagsView,add:add,sync:syncView};
 app.innerHTML=V[S.v]()+'<p class="mut" style="font-size:11px;margin-top:24px">This product uses the TMDB API but is not endorsed or certified by TMDB. アニメ情報：AniList</p>';
 if(keep)[].forEach.call(app.querySelectorAll('.scroll'),function(e,i){e.scrollLeft=sc[i]||0});LV=S.v;
 var n=function(v,t,p){return '<button class="'+(S.v===v?'on':'')+'" data-a="nav" data-v="'+v+'"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>'+t+'</button>'};
@@ -169,7 +191,7 @@ else if(a==='gost'){S.v='search';S.st=v;rf();S.q=''}
 else if(a==='gok'){S.v='search';S.st='';rf();S.fk=[v];S.q=''}
 else if(a==='tgo'){S.v='search';S.st='';rf();S.ft=[v];S.q=''}
 else if(a==='st'){S.st=v}else if(a==='fc'){S.fc=v}else if(a==='fk'){tog(S.fk,v)}else if(a==='fg'){tog(S.fg,v)}else if(a==='ft'){tog(S.ft,v)}else if(a==='fr'){S.st='';rf()}
-else if(a==='so'){S.sort=v}else if(a==='menu'){S.menu=!S.menu;S.rm=false}else if(a==='rm'){if(!S.rm){S.rm=true}else{works=works.filter(function(x){return !isSample(x)});save();S.menu=false;S.rm=false}}
+else if(a==='so'){S.sort=v}else if(a==='menu'){S.menu=!S.menu;S.rm=false}else if(a==='rm'){if(!S.rm){S.rm=true}else{var gone=works.filter(isSample);works=works.filter(function(x){return !isSample(x)});gone.forEach(function(g){pushDel(g.id)});save();S.menu=false;S.rm=false}}
 else if(a==='new'){if(S.v!=='add')S.from=S.v;S.v='add';S.edit=null;S.d=blank();S.del=false;S.tq='';S.res=[];S.msg='';S.who='';S.ntag=false;rs()}
 else if(a==='edit'){S.from=S.v;var w=works.filter(function(x){return x.id==b.dataset.id})[0];S.v='add';S.edit=w.id;S.d=JSON.parse(JSON.stringify(w));S.del=false;S.tq='';S.res=[];S.msg='';S.who='';S.ntag=false;rs()}
 else if(a==='back'){S.v=S.from||'list';rs()}
@@ -187,10 +209,14 @@ else if(a==='ntag'){S.ntag=!S.ntag}
 else if(a==='tagadd'){doTagAdd()}
 else if(a==='tagadd2'){doTagAdd2()}
 else if(a==='fav'){S.d.fav=!S.d.fav}
-else if(a==='save'){var t=document.getElementById('ti').value.trim();if(!t){document.getElementById('rq').style.display='';document.getElementById('ti').focus();return}S.d.title=t;if(S.edit)delete S.d.sample;
-if(S.edit){works=works.map(function(x){return x.id===S.edit?Object.assign({id:x.id},S.d):x})}else{S.d.id=Date.now();works.push(S.d)}save();S.v=dest();rs()}
-else if(a==='del'){if(!S.del){S.del=true}else{works=works.filter(function(x){return x.id!==S.edit});save();S.v=dest()}}
-else if(a==='sample'){['サンプル作品 1','サンプル作品 2','サンプル作品 3','サンプル作品 4','サンプル作品 5','サンプル作品 6'].forEach(function(t,i){works.push({id:Date.now()+i,sample:true,title:t,country:CO[i%6],kinds:[KI[i%KI.length]],genres:[GN[i%20]],status:ST[i%4],score:[95,82,70,62,55,40][i],tags:[],fav:i%3===0})});save()}
+else if(a==='fbcfg'){var c=parseCfg(document.getElementById('fc').value);if(!c){fmsg('設定を読み取れませんでした。firebaseConfigの中身をそのまま貼ってください');return}try{localStorage.setItem('fb-config',JSON.stringify(c))}catch(e){}S.sync='';fbBoot()}
+else if(a==='fblogin'||a==='fbsignup'){var em=document.getElementById('fe').value.trim(),pw=document.getElementById('fp').value;if(!em||!pw){fmsg('メールとパスワードを入力してください');return}fmsg(a==='fblogin'?'ログイン中…':'登録中…');fbBoot();fbInit().then(function(f){return a==='fblogin'?f.m[1].signInWithEmailAndPassword(f.auth,em,pw):f.m[1].createUserWithEmailAndPassword(f.auth,em,pw)}).catch(function(er){fmsg(errMsg(er))});return}
+else if(a==='fblogout'){if(FB)FB.m[1].signOut(FB.auth);S.sync=''}
+else if(a==='fbreset'){if(FB)FB.m[1].signOut(FB.auth);stopSync();if(AU){AU();AU=null}FB=null;S.user=null;SY.uid='';S.sync='';try{localStorage.removeItem('fb-config')}catch(e){}}
+else if(a==='save'){var t=document.getElementById('ti').value.trim();if(!t){document.getElementById('rq').style.display='';document.getElementById('ti').focus();return}S.d.title=t;S.d.u=Date.now();if(S.edit)delete S.d.sample;
+if(S.edit){var nw=Object.assign({id:S.edit},S.d);works=works.map(function(x){return x.id===S.edit?nw:x});push(nw)}else{S.d.id=Date.now();works.push(S.d);push(S.d)}save();S.v=dest();rs()}
+else if(a==='del'){if(!S.del){S.del=true}else{works=works.filter(function(x){return x.id!==S.edit});pushDel(S.edit);save();S.v=dest()}}
+else if(a==='sample'){['サンプル作品 1','サンプル作品 2','サンプル作品 3','サンプル作品 4','サンプル作品 5','サンプル作品 6'].forEach(function(t,i){var sw={id:Date.now()+i,sample:true,title:t,country:CO[i%6],kinds:[KI[i%KI.length]],genres:[GN[i%20]],status:ST[i%4],score:[95,82,70,62,55,40][i],tags:[],fav:i%3===0};works.push(sw);push(sw)});save()}
 render();if(a==='ntag'&&S.ntag){var nt=document.getElementById('nt');if(nt)nt.focus()}if(S.v!==pv)window.scrollTo(0,0)});
 document.addEventListener('input',function(e){var t=e.target;
 if(t.id==='sc'){S.d.score=+t.value;document.getElementById('sv').textContent=t.value}
@@ -200,6 +226,7 @@ else if(t.id==='ts'){S.tq=t.value;S.who='';clearTimeout(TM);TM=setTimeout(functi
 else if(t.id==='sq'){S.q=t.value;var r=document.getElementById('sres');if(r)r.innerHTML=sresHtml();var fr=document.querySelector('#app [data-a="fr"]');if(!fr&&hasCond())render(),document.getElementById('sq').focus()}
 else if(t.id==='hq'){S.v='search';S.q=t.value;S.st='';rf();render();var q=document.getElementById('sq');q.focus();q.setSelectionRange(q.value.length,q.value.length)}});
 document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id==='nt'){e.preventDefault();doTagAdd();render()}if(e.key==='Enter'&&e.target.id==='nt2'){e.preventDefault();doTagAdd2();render()}});
+fbBoot();
 render();
 </script>
 </body>
