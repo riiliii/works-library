@@ -119,11 +119,35 @@ function vm(w){var s=vdate(w);return s?(parseInt(s.slice(5,7),10)||0):0}
 function fmtD(s){return s?(parseInt(s.slice(5,7),10)+'/'+parseInt(s.slice(8,10),10)):''}
 function effRank(w){if(w.rank)return w.rank;var v=(w.seasons||[]).filter(function(s){return s.rank}).map(function(s){return RV[s.rank]});if(!v.length)return '';var a=v.reduce(function(x,y){return x+y},0)/v.length;return RANKS[10-Math.min(10,Math.max(1,Math.round(a)))]}
 function nVw(w){return(w.seasons||[]).filter(function(s){return s.status==='視聴済'}).length}
-function recalc(w){var ss=w.seasons||[];if(!ss.length)return;var total=ss.length,vw=nVw(w),wt=ss.filter(function(s){return s.status==='視聴中'}).length;
-w.status=vw===total?'視聴済':(vw>0||wt>0)?'視聴中':ss.every(function(s){return s.status==='保留'})?'保留':'見たい';
-var sd=ss.map(function(s){return s.sd}).filter(Boolean).sort(),ed=ss.map(function(s){return s.ed}).filter(Boolean).sort(),wy=ss.map(function(s){return parseInt(s.wy,10)}).filter(function(n){return !isNaN(n)});
-w.sd=sd[0]||'';w.ed=ed.length?ed[ed.length-1]:'';w.wy=(!w.sd&&!w.ed&&wy.length)?String(Math.max.apply(null,wy)):''}
-function mkSeasons(items,st){return items.map(function(z){return{n:z.n,status:st,rank:'',sd:'',ed:'',wy:'',poster:z.poster||''}})}
+
+/* シリーズ全体の制作年ラベル（例: 2021年〜2024年 / 2021年） */
+function seriesYearLabel(w){
+  var ss=w.seasons||[];
+  var ys=ss.map(function(s){return parseInt(s.year,10)}).filter(function(n){return !isNaN(n)&&n>0});
+  if(!ys.length){
+    var wy=parseInt(w.year,10);
+    return (!isNaN(wy)&&wy>0)?(wy+'年'):'';
+  }
+  var minY=Math.min.apply(null,ys),maxY=Math.max.apply(null,ys);
+  return minY===maxY?(minY+'年'):(minY+'年〜'+maxY+'年');
+}
+
+function recalc(w){
+  var ss=w.seasons||[];
+  if(!ss.length)return;
+  var total=ss.length,vw=nVw(w),wt=ss.filter(function(s){return s.status==='視聴中'}).length;
+  w.status=vw===total?'視聴済':(vw>0||wt>0)?'視聴中':ss.every(function(s){return s.status==='保留'})?'保留':'見たい';
+  var sd=ss.map(function(s){return s.sd}).filter(Boolean).sort();
+  var ed=ss.map(function(s){return s.ed}).filter(Boolean).sort();
+  var wy=ss.map(function(s){return parseInt(s.wy,10)}).filter(function(n){return !isNaN(n)});
+  w.sd=sd[0]||'';
+  w.ed=ed.length?ed[ed.length-1]:'';
+  w.wy=(!w.sd&&!w.ed&&wy.length)?String(Math.max.apply(null,wy)):'';
+  /* シーズンの制作年が入っていれば、シリーズ全体の代表制作年（一番古い年）に同期 */
+  var py=ss.map(function(s){return parseInt(s.year,10)}).filter(function(n){return !isNaN(n)&&n>0});
+  if(py.length)w.year=String(Math.min.apply(null,py));
+}
+function mkSeasons(items,st){return items.map(function(z){return{n:z.n,status:st,rank:'',year:z.year||'',sd:'',ed:'',wy:'',poster:z.poster||''}})}
 function sxi(){var n=(S.d&&S.d.seasons||[]).length;return n?Math.min(Math.max(S.sx,0),n-1):-1}
 
 /* 画像をポスターサイズ（幅300px・軽量JPEG）に縮小してDataURL化 */
@@ -162,7 +186,7 @@ function extractUrl(raw){
   var m=String(raw||'').match(/https?:\/\/[^\s\u3000"'<>]+/i);
   return m?m[0]:'';
 }
-function svcFromUrl(u){var h='';try{h=new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}var m=[[/netflix\./,'Netflix'],[/unext\.jp/,'U-NEXT'],[/disneyplus\./,'Disney+'],[/abema\.tv/,'ABEMA'],[/primevideo\.|amazon\./,'Prime Video'],[/hulu\./,'Hulu'],[/lemino\./,'Lemino'],[/tver\.jp/,'TVer'],[/fod\.fujitv/,'FOD'],[/nhk\.jp/,'NHKオンデマンド'],[/telasa\./,'TELASA'],[/wowow\./,'WOWOW']];for(var i=0;i<m.length;i++)if(m[i][0].test(h))return m[i][1];return h}
+function svcFromUrl(u){var h='';try{h=new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}var m=[[/netflix\./,'Netflix'],[/unext\.jp/,'U-NEXT'],[/disneyplus\./,'Disney+'],[/abema\.tv/,'ABEMA'],[/primevideo\.|amazon\./,'Prime Video'],[/hulu\./,'Hulu'],[/lemino\.docomo/,'Lemino'],[/tver\.jp/,'TVer'],[/fod\.fujitv/,'FOD'],[/nhk\.jp/,'NHKオンデマンド'],[/telasa\./,'TELASA'],[/wowow\./,'WOWOW']];for(var i=0;i<m.length;i++)if(m[i][0].test(h))return m[i][1];return h}
 
 function allTags(){var s=TG.slice();var add=function(t){if(s.indexOf(t)<0)s.push(t)};CT.forEach(add);works.forEach(function(w){(w.tags||[]).forEach(add)});if(S.v==='add'&&S.d)(S.d.tags||[]).forEach(add);return s}
 function hit(w,q){q=q.toLowerCase();return [w.title].concat(w.cast||[],w.tags||[],w.genres||[],w.kinds||[],w.country?[w.country]:[],w.memo?[w.memo]:[]).some(function(s){return String(s).toLowerCase().indexOf(q)>=0})}
@@ -191,8 +215,13 @@ function poster(w,nocap){
 function chips(list,cur,act,all){var h=all?'<button class="chip'+(cur===''?' on':'')+'" data-a="'+act+'" data-v="">すべて</button>':'';return h+list.map(function(x){return '<button class="chip'+(cur===x?' on':'')+'" data-a="'+act+'" data-v="'+x+'">'+x+'</button>'}).join('')}
 function mchips(list,arr,act){return list.map(function(x){return '<button class="chip'+(arr.indexOf(x)>=0?' on':'')+'" data-a="'+act+'" data-v="'+esc(x)+'">'+esc(x)+'</button>'}).join('')}
 function sortW(l){var f=S.sort;return l.sort(function(a,b){return f==='score'?(RV[effRank(b)]||0)-(RV[effRank(a)]||0):f==='old'?a.id-b.id:f==='kana'?a.title.localeCompare(b.title,'ja'):b.id-a.id})}
-function yrOK(y,a,b){if(a&&!(y>=+a))return false;if(b&&!(y<=+b))return false;return true}
-function filtered(){return sortW(works.filter(function(w){return(!S.st||(S.st==='fav'?w.fav:w.status===S.st))&&(!S.fc||w.country===S.fc)&&(!S.fk.length||S.fk.some(function(k){return w.kinds.indexOf(k)>=0}))&&(!S.fg.length||S.fg.every(function(g){return w.genres.indexOf(g)>=0}))&&(!S.ft.length||S.ft.every(function(t){return w.tags.indexOf(t)>=0}))&&(!S.rn.length||S.rn.indexOf(effRank(w))>=0)&&yrOK(parseInt(w.year,10),S.py1,S.py2)&&yrOK(vy(w),S.vy1,S.vy2)&&(!S.q||hit(w,S.q))}))}
+function yrOK(y,a,b){if(!a&&!b)return true;if(!y||isNaN(y))return false;if(a&&!(y>=+a))return false;if(b&&!(y<=+b))return false;return true}
+function prodYrMatch(w,a,b){
+  if(!a&&!b)return true;
+  if(yrOK(parseInt(w.year,10),a,b))return true;
+  return (w.seasons||[]).some(function(s){return yrOK(parseInt(s.year,10),a,b)});
+}
+function filtered(){return sortW(works.filter(function(w){return(!S.st||(S.st==='fav'?w.fav:w.status===S.st))&&(!S.fc||w.country===S.fc)&&(!S.fk.length||S.fk.some(function(k){return w.kinds.indexOf(k)>=0}))&&(!S.fg.length||S.fg.every(function(g){return w.genres.indexOf(g)>=0}))&&(!S.ft.length||S.ft.every(function(t){return w.tags.indexOf(t)>=0}))&&(!S.rn.length||S.rn.indexOf(effRank(w))>=0)&&prodYrMatch(w,S.py1,S.py2)&&yrOK(vy(w),S.vy1,S.vy2)&&(!S.q||hit(w,S.q))}))}
 function hasCond(){return S.q||S.st||S.fc||S.fk.length||S.fg.length||S.ft.length||S.rn.length||S.py1||S.py2||S.vy1||S.vy2}
 function gridHtml(l,nocap){return l.length?l.map(function(w){return poster(w,nocap)}).join(''):''}
 function empty(){return '<div class="empty">まだ作品がありません<button class="chip" data-a="sample">サンプルを入れてみる</button></div>'}
@@ -340,9 +369,9 @@ function pick(i){var x=S.res[i];if(!x)return;
 if(x.src==='person'){S.who=x.title;S.msg='読み込み中…';upRes();personWorks(x.id).then(function(items){S.res=items;S.msg=items.length?'':'出演作が見つかりませんでした';upRes()}).catch(function(){S.res=[];S.msg='読み込めませんでした';upRes()});return}
 var d=S.d;rp();S.who='';S.sx=-1;d.title=x.title;d.country=x.country||d.country;d.kinds=(x.kinds&&x.kinds.length)?x.kinds.slice():d.kinds;d.genres=(x.genres&&x.genres.length)?x.genres.slice():d.genres;d.poster=x.poster;d.year=x.year||d.year;d.overview=x.overview;d.cast=[];d.seasons=[];d.sid=x.src==='tm'?x.id:'';d.smt=x.src==='tm'?x.mt:'';d.alid=x.src==='al'?x.id:'';S.res=[];S.msg='';S.tq='';var p;
 if(x.src==='al'){p=alPost('query($id:Int){Media(id:$id){description(asHtml:false) characters(sort:[ROLE],perPage:6){edges{voiceActors(language:JAPANESE){name{native full}}}}}}',{id:x.id}).then(function(j){var m=j.data.Media;d.overview=(m.description||'').replace(/<[^>]+>/g,'');d.cast=m.characters.edges.map(function(e){return e.voiceActors[0]}).filter(Boolean).map(function(v){return v.name.native||v.name.full}).slice(0,5)})}
-else if(x.src==='tv'){p=Promise.all([fetch('https://api.tvmaze.com/shows/'+x.id+'/cast').then(jsonOK).then(function(j){d.cast=j.slice(0,5).map(function(c){return c.person.name})}).catch(function(){}),fetch('https://api.tvmaze.com/shows/'+x.id+'/seasons').then(jsonOK).then(function(j){var n=j.filter(function(z){return z.number>0}).map(function(z){return{n:z.number,poster:((z.image&&z.image.medium)||'').replace('http://','https://')}});if(n.length>1){d.seasons=mkSeasons(n,d.status);S.sx=0;S.acc.seasons=true;recalc(d)}}).catch(function(){})])}
+else if(x.src==='tv'){p=Promise.all([fetch('https://api.tvmaze.com/shows/'+x.id+'/cast').then(jsonOK).then(function(j){d.cast=j.slice(0,5).map(function(c){return c.person.name})}).catch(function(){}),fetch('https://api.tvmaze.com/shows/'+x.id+'/seasons').then(jsonOK).then(function(j){var n=j.filter(function(z){return z.number>0}).map(function(z){return{n:z.number,year:(z.premiereDate||'').slice(0,4),poster:((z.image&&z.image.medium)||'').replace('http://','https://')}});if(n.length>1){d.seasons=mkSeasons(n,d.status);S.sx=0;S.acc.seasons=true;recalc(d)}}).catch(function(){})])}
 else if(x.src==='tm'){var ps=[api('/'+x.mt+'/'+x.id+'/credits?language=ja-JP').then(function(j){d.cast=(j.cast||[]).slice(0,5).map(function(c){return c.name})}).catch(function(){}),api('/'+x.mt+'/'+x.id+'/keywords').then(function(j){(j.results||j.keywords||[]).map(function(z){return z.name}).forEach(function(n){KW.forEach(function(r){if(r[0].test(n))addG(d.genres,r[1])});if(/bromance/i.test(n))addG(d.tags,'ブロマンス')});rom(d.genres)}).catch(function(){})];
-if(x.mt==='tv')ps.push(api('/tv/'+x.id+'?language=ja-JP').then(function(j){var n=(j.seasons||[]).filter(function(z){return z.season_number>0}).map(function(z){return{n:z.season_number,poster:z.poster_path?'https://image.tmdb.org/t/p/w185'+z.poster_path:''}});if(n.length>1){d.seasons=mkSeasons(n,d.status);S.sx=0;S.acc.seasons=true;recalc(d)}}).catch(function(){}));
+if(x.mt==='tv')ps.push(api('/tv/'+x.id+'?language=ja-JP').then(function(j){var n=(j.seasons||[]).filter(function(z){return z.season_number>0}).map(function(z){return{n:z.season_number,year:(z.air_date||'').slice(0,4),poster:z.poster_path?'https://image.tmdb.org/t/p/w185'+z.poster_path:''}});if(n.length>1){d.seasons=mkSeasons(n,d.status);S.sx=0;S.acc.seasons=true;recalc(d)}}).catch(function(){}));
 p=Promise.all(ps)}
 else{p=Promise.resolve()}
 return p.catch(function(){}).then(function(){render();loadProviders(true)})}
@@ -367,7 +396,7 @@ return h+'<div class="mut" style="font-size:11px">配信情報：<a href="https:
 function pvBlock(){return S.pv.open?'<div id="pv" class="stack" style="gap:10px;padding:12px;border-radius:16px;background:var(--sky)">'+pvInner()+'</div>':''}
 function upPV(){var el=document.getElementById('pv');if(el)el.innerHTML=pvInner()}
 function smsg(t){var el=document.getElementById('smsg');if(el)el.textContent=t}
-function fillSeasonPosters(){var d=S.d;smsg('取得中…');ensureSid().then(function(ok){if(!ok||d.smt!=='tv'){smsg('TMDBで見つかりませんでした');return}return api('/tv/'+d.sid+'?language=ja-JP').then(function(j){var n=0;(j.seasons||[]).forEach(function(z){var s=d.seasons.filter(function(x){return x.n===z.season_number})[0];if(s&&z.poster_path&&!s.poster){s.poster='https://image.tmdb.org/t/p/w185'+z.poster_path;n++}});if(n)render();else smsg('取得できるポスターがありませんでした')})}).catch(function(){smsg('取得できませんでした')})}
+function fillSeasonPosters(){var d=S.d;smsg('取得中…');ensureSid().then(function(ok){if(!ok||d.smt!=='tv'){smsg('TMDBで見つかりませんでした');return}return api('/tv/'+d.sid+'?language=ja-JP').then(function(j){var n=0;(j.seasons||[]).forEach(function(z){var s=d.seasons.filter(function(x){return x.n===z.season_number})[0];if(s){if(z.poster_path&&!s.poster){s.poster='https://image.tmdb.org/t/p/w185'+z.poster_path;n++}if(z.air_date&&!s.year){s.year=z.air_date.slice(0,4);n++}}});if(n){recalc(d);render()}else smsg('取得できる情報がありませんでした')})}).catch(function(){smsg('取得できませんでした')})}
 function tmdbHtml(){var h='<div class="stack" style="gap:8px"><div class="row"><div class="lab">作品・出演者を検索（アニメ・ドラマ・映画・韓国バラエティ）</div>'+(TOKEN?'<button class="lnk" data-a="tkdel">TMDBキーを削除</button>':'')+'</div><input class="inp" id="ts" value="'+esc(S.tq)+'" placeholder="タイトルまたは俳優名で検索（日・韓・英対応）" aria-label="タイトルまたは俳優名で検索"><div class="stack" id="res" style="gap:8px">'+resHtml()+'</div></div>';
 if(!TOKEN)h+='<div class="stack" style="gap:8px;padding:12px;border-radius:16px;background:var(--sky)"><div class="lab">TMDB連携（任意）</div><div class="mut">AniListとTVmazeはそのまま検索できます。TMDBのドラマ/映画/韓国バラエティと配信先の候補を使うにはキーを貼ってください</div><input class="inp" id="tk" placeholder="API Read Access Token を貼り付け" aria-label="TMDBのAPI Read Access Token"><button class="btn sub" data-a="tk">キーを保存</button></div>';return h}
 
@@ -394,11 +423,11 @@ function rankHtml(d){var ser=(d.seasons||[]).length>0;return '<div class="stack"
 function dateRow(lab,id,val,act){return '<div class="row" style="gap:8px"><span class="mut" style="width:56px;flex:none">'+lab+'</span><input class="inp" id="'+id+'" type="date" value="'+esc(val||'')+'" aria-label="'+lab+'" style="flex:1">'+(act?'<button class="chip gray" data-a="'+act+'">今日</button>':'')+'</div>'}
 var SI={'視聴済':'✓','視聴中':'▶','保留':'Ⅱ','見たい':'・'};
 function seasonCard(s,i,on){var bg=s.poster?"url('"+esc(s.poster)+"') center/cover":'linear-gradient(160deg,'+GR[i%3][0]+','+GR[i%3][1]+')';return '<button data-a="sx" data-i="'+i+'" aria-label="シーズン'+s.n+'" aria-pressed="'+on+'" style="flex:none;width:64px;height:96px;border-radius:12px;background:'+bg+';position:relative;transform:'+(on?'translateY(-4px)':'none')+';border:2px solid '+(on?'var(--acc)':'var(--line)')+';box-shadow:0 2px 6px rgba(0,0,0,.2)"><span style="position:absolute;left:3px;bottom:3px;background:#fff;color:#10243F;border-radius:8px;padding:0 6px;font-size:11px;font-weight:700">S'+s.n+(s.rank?' '+esc(s.rank):'')+'</span><span style="position:absolute;right:3px;top:3px;background:#fff;color:#10243F;border-radius:8px;padding:0 5px;font-size:11px">'+SI[s.status]+'</span></button>'}
-function seasonForm(d,i){var s=d.seasons[i];return '<div class="stack" style="gap:12px;padding:12px;border-radius:16px;background:var(--bg)"><div class="row"><b style="font-size:15px">シーズン'+s.n+'</b><span class="mut">'+esc(s.status)+'</span></div><div><div class="fl">視聴状況</div><div class="scroll wrap">'+ST.map(function(x){return '<button class="chip'+(s.status===x?' on':'')+'" data-a="sst" data-i="'+i+'" data-v="'+x+'">'+x+'</button>'}).join('')+'</div>'+(i>0?'<button class="lnk" data-a="suph" data-i="'+i+'" style="text-align:left">シーズン'+s.n+'まで視聴済にする</button>':'')+'</div><div><div class="fl">このシーズンの評価（もう一度押すと解除）</div><div class="scroll wrap">'+RANKS.map(function(r){return '<button class="chip'+(s.rank===r?' on':'')+'" data-a="srk" data-i="'+i+'" data-v="'+esc(r)+'">'+esc(r)+'</button>'}).join('')+'</div></div><div class="row" style="gap:8px;justify-content:flex-start"><label class="chip gray" style="display:inline-flex;align-items:center;cursor:pointer;font-size:13px">📷 このシーズンの画像<input type="file" id="spfile" data-i="'+i+'" accept="image/*" style="display:none"></label>'+(s.poster?'<button class="lnk" data-a="spclear" data-i="'+i+'">画像を消す</button>':'')+'</div>'+dateRow('開始日','ssd',s.sd,'')+dateRow('終了日','sed',s.ed,'')+'<div class="row" style="gap:8px"><span class="mut" style="width:56px;flex:none">年だけ</span><input class="inp" id="swy" type="number" inputmode="numeric" placeholder="例：2024" value="'+esc(s.wy||'')+'" aria-label="見ていた年" style="flex:1"></div><button class="lnk" data-a="sdel" data-i="'+i+'" style="text-align:left">このシーズンを削除</button></div>'}
+function seasonForm(d,i){var s=d.seasons[i];return '<div class="stack" style="gap:12px;padding:12px;border-radius:16px;background:var(--bg)"><div class="row"><b style="font-size:15px">シーズン'+s.n+'</b><span class="mut">'+esc(s.status)+'</span></div><div><div class="fl">視聴状況</div><div class="scroll wrap">'+ST.map(function(x){return '<button class="chip'+(s.status===x?' on':'')+'" data-a="sst" data-i="'+i+'" data-v="'+x+'">'+x+'</button>'}).join('')+'</div>'+(i>0?'<button class="lnk" data-a="suph" data-i="'+i+'" style="text-align:left">シーズン'+s.n+'まで視聴済にする</button>':'')+'</div><div><div class="fl">このシーズンの評価（もう一度押すと解除）</div><div class="scroll wrap">'+RANKS.map(function(r){return '<button class="chip'+(s.rank===r?' on':'')+'" data-a="srk" data-i="'+i+'" data-v="'+esc(r)+'">'+esc(r)+'</button>'}).join('')+'</div></div><div class="row" style="gap:8px;justify-content:flex-start"><label class="chip gray" style="display:inline-flex;align-items:center;cursor:pointer;font-size:13px">📷 このシーズンの画像<input type="file" id="spfile" data-i="'+i+'" accept="image/*" style="display:none"></label>'+(s.poster?'<button class="lnk" data-a="spclear" data-i="'+i+'">画像を消す</button>':'')+'</div><div class="row" style="gap:8px"><span class="mut" style="width:56px;flex:none">制作年</span><input class="inp" id="syr" type="number" inputmode="numeric" placeholder="例：2023" value="'+esc(s.year||'')+'" aria-label="シーズンの制作年" style="flex:1"></div>'+dateRow('開始日','ssd',s.sd,'')+dateRow('終了日','sed',s.ed,'')+'<div class="row" style="gap:8px"><span class="mut" style="width:56px;flex:none">年だけ</span><input class="inp" id="swy" type="number" inputmode="numeric" placeholder="例：2024" value="'+esc(s.wy||'')+'" aria-label="見ていた年" style="flex:1"></div><button class="lnk" data-a="sdel" data-i="'+i+'" style="text-align:left">このシーズンを削除</button></div>'}
 function seasonsInner(d){var ss=d.seasons||[],addC='<button data-a="sadd" aria-label="シーズンを追加" style="flex:none;width:64px;height:96px;border-radius:12px;border:2px dashed var(--mut);background:none;display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--mut)">＋</button>';
 if(!ss.length)return '<div class="scroll" style="gap:8px;padding:12px 8px 8px">'+addC+'</div><div class="mut">今の内容はシーズン1になります。追加すると、シーズン1の後ろにシーズン2が重なって表示されます</div>';
 var ix=sxi(),h='<div class="row"><span class="mut">シリーズ全体：'+esc(d.status)+'（'+nVw(d)+'/'+ss.length+' シーズン視聴済）</span></div><div class="scroll" style="gap:8px;padding:12px 8px 8px">'+ss.map(function(s,i){return seasonCard(s,i,i===ix)}).join('')+addC+'</div>'+seasonForm(d,ix);
-if(TOKEN&&ss.some(function(s){return !s.poster}))h+='<button class="lnk" data-a="sfetch" style="text-align:left">シーズンのポスターを取得</button><div class="mut" id="smsg"></div>';
+if(TOKEN&&ss.some(function(s){return !s.poster||!s.year}))h+='<button class="lnk" data-a="sfetch" style="text-align:left">シーズンのポスター・制作年を取得</button><div class="mut" id="smsg"></div>';
 return h+'<button class="lnk" data-a="soff" style="text-align:left">シーズンに分けず1作品として扱う</button>'}
 function relList(d){var q=S.rl.q.toLowerCase();var l=works.filter(function(w){return w.id!==d.id&&(d.rel||[]).indexOf(w.id)<0&&(!q||w.title.toLowerCase().indexOf(q)>=0)}).slice(0,8);return l.length?l.map(function(w){return '<button class="ri" style="min-height:48px" data-a="reladd" data-id="'+w.id+'"><b style="font-size:14px">'+esc(w.title)+'</b></button>'}).join(''):'<div class="mut">該当する作品がありません</div>'}
 function relInner(d){var h='';
@@ -432,7 +461,7 @@ var mBadge=d.memo?'あり':'';
 return '<div class="stack"><div class="row" style="justify-content:flex-start"><button class="chip gray" data-a="back" style="width:44px;padding:0" aria-label="戻る">←</button><h1 style="font-size:20px">'+(S.edit?'作品を編集':'作品を追加')+'</h1></div>'+tmdbHtml()+
 '<div class="stack" style="gap:6px"><div class="lab">作品タイトル <span class="req">（必須）</span></div><input class="inp" id="ti" value="'+esc(d.title)+'" placeholder="作品タイトル" aria-label="作品タイトル（必須）"><div class="req" id="rq" style="font-size:13px'+(d.title.trim()?';display:none':'')+'">※ 必須項目です。作品タイトルを入力してください</div></div>'+
 posterEditorHtml(d)+
-'<div class="stack" style="gap:6px"><div class="lab">制作年 <span class="mut">（任意）</span></div><input class="inp" id="yr" type="number" inputmode="numeric" placeholder="例：2024" value="'+esc(d.year||'')+'" aria-label="制作年" style="width:140px"></div>'+
+(ser?'':'<div class="stack" style="gap:6px"><div class="lab">制作年 <span class="mut">（任意）</span></div><input class="inp" id="yr" type="number" inputmode="numeric" placeholder="例：2024" value="'+esc(d.year||'')+'" aria-label="制作年" style="width:140px"></div>')+
 '<div class="stack" style="gap:8px"><div class="lab">国・地域 <span class="mut">（1つ）</span></div><div class="scroll wrap">'+chips(CO,d.country,'dco',false)+'</div></div>'+
 '<div class="stack" style="gap:8px"><div class="lab">大分類 <span class="mut">（複数OK）</span></div><div class="scroll wrap">'+mchips(KI,d.kinds,'dki')+'</div></div>'+
 '<div class="stack" style="gap:8px"><div class="lab">詳細ジャンル <span class="mut">（複数OK）</span></div><div class="scroll wrap">'+mchips(GN,d.genres,'dgn')+'</div></div>'+
@@ -482,11 +511,12 @@ function renderSheet(){
   var heroRank=activeS?(activeS.rank||''):er;
   var heroStatus=activeS?activeS.status:w.status;
   var heroTitle=activeS?(w.title+' シーズン'+activeS.n):w.title;
+  var heroYear=activeS?(activeS.year?activeS.year+'年':''):seriesYearLabel(w);
   var heroVspan=activeS
     ?(activeS.sd&&activeS.ed?(fmtD(activeS.sd)+'〜'+fmtD(activeS.ed)):activeS.ed?(fmtD(activeS.ed)+' 視聴完了'):activeS.sd?(fmtD(activeS.sd)+' 視聴開始'):(activeS.wy?activeS.wy+'年視聴':'視聴日未設定'))
     :(w.sd&&w.ed?(fmtD(w.sd)+'〜'+fmtD(w.ed)):w.ed?(fmtD(w.ed)+' 視聴完了'):w.sd?(fmtD(w.sd)+' 視聴開始'):(w.wy?w.wy+'年視聴':''));
   var editSx=selIdx>=0?selIdx:0;
-  var meta=[w.year?w.year+'年':'',w.country].concat(w.kinds||[]).filter(Boolean).join(' ・ ');
+  var meta=[heroYear,w.country].concat(w.kinds||[]).filter(Boolean).join(' ・ ');
 
   var h='<div class="sheet-bg" data-a="shbg"><div class="detail-card">';
   h+='<div class="detail-top"><button class="chip gray" data-a="shclose" style="height:36px;padding:0 14px;font-size:13px">✕ 閉じる</button>'+
@@ -609,7 +639,7 @@ document.addEventListener('click',function(e){
   else if(a==='dst'){S.d.status=v}
   else if(a==='rk'){S.d.rank=S.d.rank===v?'':v}
   else if(a==='td1'){S.d.sd=today()}else if(a==='td2'){S.d.ed=today()}
-  else if(a==='sadd'){S.acc.seasons=true;var dd=S.d;if(!dd.seasons.length){dd.seasons=[{n:1,status:dd.status,rank:dd.rank||'',sd:dd.sd||'',ed:dd.ed||'',wy:dd.wy||'',poster:''},{n:2,status:'見たい',rank:'',sd:'',ed:'',wy:'',poster:''}];dd.rank='';S.sx=1}else{var mx=dd.seasons.reduce(function(m,s){return Math.max(m,s.n)},0);dd.seasons.push({n:mx+1,status:'見たい',rank:'',sd:'',ed:'',wy:'',poster:''});S.sx=dd.seasons.length-1}recalc(dd)}
+  else if(a==='sadd'){S.acc.seasons=true;var dd=S.d;if(!dd.seasons.length){dd.seasons=[{n:1,status:dd.status,rank:dd.rank||'',year:dd.year||'',sd:dd.sd||'',ed:dd.ed||'',wy:dd.wy||'',poster:''},{n:2,status:'見たい',rank:'',year:'',sd:'',ed:'',wy:'',poster:''}];dd.rank='';S.sx=1}else{var mx=dd.seasons.reduce(function(m,s){return Math.max(m,s.n)},0);dd.seasons.push({n:mx+1,status:'見たい',rank:'',year:'',sd:'',ed:'',wy:'',poster:''});S.sx=dd.seasons.length-1}recalc(dd)}
   else if(a==='soff'){S.d.seasons=[];S.sx=-1}
   else if(a==='sx'){S.sx=ix}
   else if(a==='sst'){S.d.seasons[ix].status=v;recalc(S.d)}
@@ -671,7 +701,7 @@ if(id==='ti'){S.d.title=t.value;document.getElementById('rq').style.display=t.va
 else if(id==='mm'){S.d.memo=t.value}
 else if(id==='yr'){S.d.year=t.value.trim()}
 else if(id==='sd'||id==='ed'||id==='wy'){S.d[id]=t.value.trim()}
-else if(id==='ssd'||id==='sed'||id==='swy'){var si=sxi(),se=si>=0?S.d.seasons[si]:null;if(se){se[id==='ssd'?'sd':id==='sed'?'ed':'wy']=t.value.trim();recalc(S.d)}}
+else if(id==='syr'||id==='ssd'||id==='sed'||id==='swy'){var si=sxi(),se=si>=0?S.d.seasons[si]:null;if(se){se[id==='syr'?'year':id==='ssd'?'sd':id==='sed'?'ed':'wy']=t.value.trim();recalc(S.d)}}
 else if(id==='lku'){S.lk.url=t.value}
 else if(id==='lkname'){S.lk.other=t.value}
 else if(id==='rpq'){S.rl.q=t.value;var rl=document.getElementById('rpl');if(rl)rl.innerHTML=relList(S.d)}
