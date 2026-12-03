@@ -68,7 +68,7 @@ h2{margin:0;font-size:16px}
 .detail-card{width:100%;max-width:440px;max-height:86vh;overflow-y:auto;background:var(--bg);border:1px solid var(--line);border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 48px rgba(0,0,0,.32);position:relative}
 .detail-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .detail-hero{display:flex;gap:14px;align-items:flex-start}
-.detail-poster{width:96px;aspect-ratio:2/3;border-radius:14px;flex:none;overflow:hidden;position:relative;display:flex;align-items:flex-end;padding:8px;font-size:12px;font-weight:700;color:#10243F;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.detail-poster{width:96px;aspect-ratio:2/3;border-radius:14px;flex:none;overflow:hidden;position:relative;display:flex;align-items:flex-end;padding:8px;font-size:12px;font-weight:700;color:#10243F;box-shadow:0 6px 16px rgba(0,0,0,.18);transition:all .18s ease}
 .memo-box{background:var(--sky);border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.6;white-space:pre-wrap}
 .svc-btn{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:19px;background:var(--lav);color:var(--ink);text-decoration:none;font-size:13px;font-weight:500}
 .s-stack-row{display:flex;align-items:center;padding:10px 8px 6px;overflow-x:auto;scrollbar-width:none}
@@ -107,7 +107,7 @@ var CT=[];try{CT=JSON.parse(localStorage.getItem('tags-v1')||'[]')}catch(e){}
 var TOKEN='';try{TOKEN=localStorage.getItem('tmdb-token')||''}catch(e){}
 var TM=null,LV='';
 var FB=null,AU=null,SY={uid:'',uw:null,ut:null};
-var S={menu:false,rm:false,v:'home',from:'',st:'',fc:'',fk:[],fg:[],ft:[],rn:[],py1:'',py2:'',vy1:'',vy2:'',q:'',sort:'new',edit:null,d:null,del:false,tq:'',res:[],msg:'',who:'',ntag:false,user:null,sync:'',pp:{open:false,list:[],msg:''},pv:{open:false,msg:'',data:null,extra:[],guess:false},sx:-1,rl:{open:false,q:''},lk:{name:'',url:'',other:''},relOrig:[],acc:{seasons:false,dates:false,links:false,rel:false,memo:false},detailId:null,seriesPick:0};
+var S={menu:false,rm:false,v:'home',from:'',st:'',fc:'',fk:[],fg:[],ft:[],rn:[],py1:'',py2:'',vy1:'',vy2:'',q:'',sort:'new',edit:null,d:null,del:false,tq:'',res:[],msg:'',who:'',ntag:false,user:null,sync:'',pp:{open:false,list:[],msg:''},pv:{open:false,msg:'',data:null,extra:[],guess:false},sx:-1,rl:{open:false,q:''},lk:{name:'',url:'',other:''},relOrig:[],acc:{seasons:false,dates:false,links:false,rel:false,memo:false},detailId:null,seriesPick:-1};
 function save(){try{localStorage.setItem(KEY,JSON.stringify(works))}catch(e){}}
 function saveCT(){try{localStorage.setItem('tags-v1',JSON.stringify(CT))}catch(e){}pushCT()}
 function rf(){S.fc='';S.fk=[];S.fg=[];S.ft=[];S.rn=[];S.py1='';S.py2='';S.vy1='';S.vy2=''}
@@ -487,19 +487,38 @@ function renderSheet(){
   var w=works.filter(function(x){return x.id===S.detailId})[0];
   if(!w){S.detailId=null;el.innerHTML='';return}
   var sb=seriesBundle(w),ss=sb.seasons,rels=sb.relWorks,er=effRank(w),g=GR[w.id%3];
+  var hasSeasons=ss.length>1;
+  var selIdx=(hasSeasons&&S.seriesPick>=0&&S.seriesPick<ss.length)?S.seriesPick:-1;
+  var activeS=selIdx>=0?ss[selIdx]:null;
+
+  /* 選択中のシーズンがあれば、上のメイン詳細もそのシーズンに合わせて切り替える */
+  var heroPoster=activeS?(activeS.poster||w.poster):w.poster;
+  var heroBg=activeS&&!heroPoster?('linear-gradient(160deg,'+GR[selIdx%3][0]+','+GR[selIdx%3][1]+')'):('linear-gradient(160deg,'+g[0]+','+g[1]+')');
+  var heroRank=activeS?(activeS.rank||''):er;
+  var heroStatus=activeS?activeS.status:w.status;
+  var heroTitle=activeS?(w.title+' シーズン'+activeS.n):w.title;
+  var heroVspan=activeS
+    ?(activeS.sd&&activeS.ed?(fmtD(activeS.sd)+'〜'+fmtD(activeS.ed)):activeS.ed?(fmtD(activeS.ed)+' 視聴完了'):activeS.sd?(fmtD(activeS.sd)+' 視聴開始'):(activeS.wy?activeS.wy+'年視聴':'視聴日未設定'))
+    :(w.sd&&w.ed?(fmtD(w.sd)+'〜'+fmtD(w.ed)):w.ed?(fmtD(w.ed)+' 視聴完了'):w.sd?(fmtD(w.sd)+' 視聴開始'):(w.wy?w.wy+'年視聴':''));
+  var editSx=selIdx>=0?selIdx:0;
+
   var meta=[w.year?w.year+'年':'',w.country].concat(w.kinds||[]).filter(Boolean).join(' ・ ');
-  var vspan=w.sd&&w.ed?(fmtD(w.sd)+'〜'+fmtD(w.ed)):w.ed?(fmtD(w.ed)+' 視聴完了'):w.sd?(fmtD(w.sd)+' 視聴開始'):(w.wy?w.wy+'年視聴':'');
 
   var h='<div class="sheet-bg" data-a="shbg"><div class="detail-card">';
-  h+='<div class="detail-top"><button class="chip gray" data-a="shclose" style="height:36px;padding:0 14px;font-size:13px">✕ 閉じる</button><button class="chip on" data-a="shedit" data-id="'+w.id+'" data-sx="0" style="height:36px;padding:0 16px;font-size:13px;font-weight:700">✎ 編集する</button></div>';
+  h+='<div class="detail-top"><button class="chip gray" data-a="shclose" style="height:36px;padding:0 14px;font-size:13px">✕ 閉じる</button>'+
+    '<div style="display:flex;gap:6px;align-items:center">'+
+    (activeS?'<button class="chip lav" data-a="shsx" data-i="-1" style="height:36px;padding:0 12px;font-size:12px">全体表示</button>':'')+
+    '<button class="chip on" data-a="shedit" data-id="'+w.id+'" data-sx="'+editSx+'" style="height:36px;padding:0 16px;font-size:13px;font-weight:700">'+(activeS?'✎ S'+activeS.n+'を編集':'✎ 編集する')+'</button>'+
+    '</div></div>';
 
   h+='<div class="detail-hero">';
-  h+='<div class="detail-poster" style="background:linear-gradient(160deg,'+g[0]+','+g[1]+')">'+(w.poster?'<img src="'+esc(w.poster)+'" alt="'+esc(w.title)+'" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">':esc(w.title))+(er?'<span class="badge">'+esc(er)+'</span>':'')+'</div>';
+  h+='<div class="detail-poster" style="background:'+heroBg+'">'+(heroPoster?'<img src="'+esc(heroPoster)+'" alt="'+esc(heroTitle)+'" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">':esc(heroTitle))+(heroRank?'<span class="badge">'+esc(heroRank)+'</span>':'')+(activeS?'<span class="snb">S'+activeS.n+'</span>':'')+'</div>';
   h+='<div class="stack" style="gap:6px;flex:1;min-width:0">';
-  h+='<b style="font-size:18px;line-height:1.35">'+esc(w.title)+'</b>';
+  h+='<b style="font-size:18px;line-height:1.35">'+esc(heroTitle)+'</b>';
   if(meta)h+='<div class="mut">'+esc(meta)+'</div>';
-  h+='<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span class="pill">'+esc(w.status)+'</span>'+(er?'<span class="pill">評価 '+esc(rtxt(er))+'</span>':'')+'<button class="chip'+(w.fav?' on':' gray')+'" data-a="dtfav" data-id="'+w.id+'" style="height:28px;padding:0 10px;font-size:12px">'+(w.fav?'♥ お気に入り':'♡ お気に入り')+'</button></div>';
-  if(vspan)h+='<div class="mut" style="font-size:12px">視聴日：'+esc(vspan)+'</div>';
+  h+='<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span class="pill">'+esc(heroStatus)+'</span>'+(heroRank?'<span class="pill">評価 '+esc(rtxt(heroRank))+'</span>':(activeS?'<span class="pill">評価未設定</span>':''))+'<button class="chip'+(w.fav?' on':' gray')+'" data-a="dtfav" data-id="'+w.id+'" style="height:28px;padding:0 10px;font-size:12px">'+(w.fav?'♥ お気に入り':'♡ お気に入り')+'</button></div>';
+  if(heroVspan)h+='<div class="mut" style="font-size:12px">視聴日：'+esc(heroVspan)+'</div>';
+  if(hasSeasons&&!activeS)h+='<div class="mut" style="font-size:12px">進捗：'+nVw(w)+'/'+ss.length+' シーズン視聴済（下の重なりタップで各シーズン詳細へ）</div>';
   if((w.genres||[]).length)h+='<div class="mut" style="font-size:12px">'+esc(w.genres.join(' / '))+'</div>';
   h+='</div></div>';
 
@@ -523,17 +542,14 @@ function renderSheet(){
     h+='<div class="mut" style="font-size:12px">出演：'+esc(w.cast.join('・'))+'</div>';
   }
 
-  if(ss.length>1){
-    var idx=Math.min(Math.max(S.seriesPick,0),ss.length-1);
-    var cur=ss[idx];
-    h+='<div class="stack" style="gap:8px;padding-top:4px;border-top:1px solid var(--line)"><div class="lab">シーズン一覧（重なりをタップで切替）</div><div class="s-stack-row">';
+  if(hasSeasons){
+    h+='<div class="stack" style="gap:8px;padding-top:4px;border-top:1px solid var(--line)"><div class="row"><div class="lab">シーズン一覧（タップで上の表示も切替）</div>'+(activeS?'<button class="lnk" data-a="shsx" data-i="-1" style="min-height:28px;font-size:12px">全体に戻す</button>':'')+'</div><div class="s-stack-row">';
     ss.forEach(function(s,i){
-      var on=i===idx;
+      var on=i===selIdx;
       var bg=s.poster?"url('"+esc(s.poster)+"') center/cover":'linear-gradient(160deg,'+GR[i%3][0]+','+GR[i%3][1]+')';
-      h+='<button data-a="shsx" data-i="'+i+'" style="flex:none;width:64px;height:96px;border-radius:12px;background:'+bg+';position:relative;margin-left:'+(i?'-20px':'0')+';z-index:'+(on?20:i+1)+';transform:'+(on?'translateY(-6px)':'none')+';border:2px solid '+(on?'var(--acc)':'var(--bg)')+';box-shadow:0 4px 12px rgba(0,0,0,.22)"><span style="position:absolute;left:4px;bottom:4px;background:#fff;color:#10243F;border-radius:8px;padding:1px 6px;font-size:11px;font-weight:700">S'+s.n+'</span><span style="position:absolute;right:4px;top:4px;background:#fff;color:#10243F;border-radius:8px;padding:0 5px;font-size:11px">'+SI[s.status]+'</span></button>';
+      h+='<button data-a="shsx" data-i="'+i+'" style="flex:none;width:64px;height:96px;border-radius:12px;background:'+bg+';position:relative;margin-left:'+(i?'-20px':'0')+';z-index:'+(on?20:i+1)+';transform:'+(on?'translateY(-6px)':'none')+';border:2px solid '+(on?'var(--acc)':'var(--bg)')+';box-shadow:0 4px 12px rgba(0,0,0,.22)"><span style="position:absolute;left:4px;bottom:4px;background:#fff;color:#10243F;border-radius:8px;padding:1px 6px;font-size:11px;font-weight:700">S'+s.n+(s.rank?' '+esc(s.rank):'')+'</span><span style="position:absolute;right:4px;top:4px;background:#fff;color:#10243F;border-radius:8px;padding:0 5px;font-size:11px">'+SI[s.status]+'</span></button>';
     });
-    h+='</div>';
-    h+='<div class="ri" style="min-height:56px;flex-direction:column;align-items:stretch;gap:6px"><div class="row"><b>シーズン'+cur.n+'</b><span class="pill">'+esc(cur.status)+'</span></div><div class="mut">'+(cur.rank?'評価：'+esc(rtxt(cur.rank))+' ・ ':'')+(cur.sd||cur.ed?(fmtD(cur.sd)+'〜'+fmtD(cur.ed)):(cur.wy?cur.wy+'年':'視聴日未設定'))+'</div><button class="lnk" data-a="shedit" data-id="'+w.id+'" data-sx="'+idx+'" style="min-height:32px;text-align:left">シーズン'+cur.n+'を編集する →</button></div></div>';
+    h+='</div></div>';
   }
 
   if(rels.length){
@@ -577,16 +593,20 @@ document.addEventListener('click',function(e){
   if(a!=='menu'&&a!=='rm'){S.menu=false;S.rm=false}
   if(a==='nav'){S.v=v}
   else if(a==='cardopen'){
-    S.from=S.v;S.detailId=Number(b.dataset.id);S.seriesPick=0;renderSheet();return;
+    S.from=S.v;S.detailId=Number(b.dataset.id);S.seriesPick=-1;renderSheet();return;
   }
   else if(a==='dtfav'){
     var fw=works.filter(function(x){return x.id===Number(b.dataset.id)})[0];
     if(fw){fw.fav=!fw.fav;fw.u=Date.now();push(fw);save();render()}
     return;
   }
-  else if(a==='shsx'){S.seriesPick=ix;renderSheet();return}
+  else if(a==='shsx'){
+    S.seriesPick=(ix<0||S.seriesPick===ix)?-1:ix;
+    renderSheet();
+    return;
+  }
   else if(a==='shedit'){var swid=Number(b.dataset.id),ssx=Number(b.dataset.sx||0);S.detailId=null;openWork(swid,ssx)}
-  else if(a==='shgo'){S.detailId=Number(b.dataset.id);S.seriesPick=0;renderSheet();return}
+  else if(a==='shgo'){S.detailId=Number(b.dataset.id);S.seriesPick=-1;renderSheet();return}
   else if(a==='acc'){var k=b.dataset.k;S.acc[k]=!S.acc[k]}
   else if(a==='gost'){S.v='search';S.st=v;rf();S.q=''}
   else if(a==='gok'){S.v='search';S.st='';rf();S.fk=[v];S.q=''}
