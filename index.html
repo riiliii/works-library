@@ -127,7 +127,32 @@ var sd=ss.map(function(s){return s.sd}).filter(Boolean).sort(),ed=ss.map(functio
 w.sd=sd[0]||'';w.ed=ed.length?ed[ed.length-1]:'';w.wy=(!w.sd&&!w.ed&&wy.length)?String(Math.max.apply(null,wy)):''}
 function mkSeasons(items,st){return items.map(function(z){return{n:z.n,status:st,rank:'',sd:'',ed:'',wy:'',poster:z.poster||''}})}
 function sxi(){var n=(S.d&&S.d.seasons||[]).length;return n?Math.min(Math.max(S.sx,0),n-1):-1}
-function svcFromUrl(u){var h='';try{h=new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}var m=[[/netflix\./,'Netflix'],[/unext\.jp/,'U-NEXT'],[/disneyplus\./,'Disney+'],[/abema\.tv/,'ABEMA'],[/primevideo\.|amazon\./,'Prime Video'],[/hulu\./,'Hulu'],[/lemino\./,'Lemino'],[/tver\.jp/,'TVer']];for(var i=0;i<m.length;i++)if(m[i][0].test(h))return m[i][1];return h}
+
+/* 共有テキストからURLを抜き出し＆各サービスへのダイレクトURL生成 */
+function extractUrl(raw){
+  var m=String(raw||'').match(/https?:\/\/[^\s\u3000"'<>]+/i);
+  return m?m[0]:'';
+}
+function svcFromUrl(u){var h='';try{h=new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}var m=[[/netflix\./,'Netflix'],[/unext\.jp/,'U-NEXT'],[/disneyplus\./,'Disney+'],[/abema\.tv/,'ABEMA'],[/primevideo\.|amazon\./,'Prime Video'],[/hulu\./,'Hulu'],[/lemino\./,'Lemino'],[/tver\.jp/,'TVer'],[/fod\.fujitv/,'FOD'],[/nhk\.jp/,'NHKオンデマンド'],[/telasa\./,'TELASA'],[/wowow\./,'WOWOW']];for(var i=0;i<m.length;i++)if(m[i][0].test(h))return m[i][1];return h}
+function directServiceUrl(providerName,title,fallbackUrl){
+  var q=encodeURIComponent((title||'').trim());
+  var n=(providerName||'').toLowerCase();
+  if(!q)return fallbackUrl||'';
+  if(/u-?next/.test(n))return 'https://video.unext.jp/freeword?query='+q;
+  if(/netflix/.test(n))return 'https://www.netflix.com/search?q='+q;
+  if(/amazon|prime/.test(n))return 'https://www.amazon.co.jp/s?k='+q+'&i=instant-video';
+  if(/disney/.test(n))return 'https://www.disneyplus.com/ja-jp/search?q='+q;
+  if(/abema/.test(n))return 'https://abema.tv/search?q='+q;
+  if(/hulu/.test(n))return 'https://www.hulu.jp/search?q='+q;
+  if(/lemino/.test(n))return 'https://lemino.docomo.ne.jp/search/word/'+q;
+  if(/tver/.test(n))return 'https://tver.jp/search?q='+q;
+  if(/fod/.test(n))return 'https://fod.fujitv.co.jp/search/?keyword='+q;
+  if(/telasa/.test(n))return 'https://www.telasa.jp/search?q='+q;
+  if(/rakuten/.test(n))return 'https://tv.rakuten.co.jp/search/result/?q='+q;
+  if(/youtube/.test(n))return 'https://www.youtube.com/results?search_query='+q;
+  return fallbackUrl||('https://www.google.com/search?q='+encodeURIComponent(providerName+' '+(title||'')));
+}
+
 function allTags(){var s=TG.slice();var add=function(t){if(s.indexOf(t)<0)s.push(t)};CT.forEach(add);works.forEach(function(w){(w.tags||[]).forEach(add)});if(S.v==='add'&&S.d)(S.d.tags||[]).forEach(add);return s}
 function hit(w,q){q=q.toLowerCase();return [w.title].concat(w.cast||[],w.tags||[],w.genres||[],w.kinds||[],w.country?[w.country]:[],w.memo?[w.memo]:[]).some(function(s){return String(s).toLowerCase().indexOf(q)>=0})}
 function capText(w){var a=[w.country].concat(w.kinds||[]).filter(Boolean).join('・'),st=w.status;if((w.seasons||[]).length)st+=' '+nVw(w)+'/'+w.seasons.length;return(a||'未分類')+' ・ '+st}
@@ -215,7 +240,6 @@ if(first){first=false;works.forEach(function(l){var r=remote[String(l.id)];if(!r
 if(ch){save();if(S.v!=='add')render()}fmsg('同期済み（'+works.length+'件）')},function(err){fmsg(err.code==='permission-denied'?'権限エラー：Firestoreのルールを確認してください':'同期エラー：'+(err.code||err.message))});
 SY.ut=m.onSnapshot(m.doc(FB.db,'users',u.uid,'meta','tags'),function(s){var r=s.exists()?(s.data().list||[]):[],add=false;r.forEach(function(t){if(CT.indexOf(t)<0){CT.push(t);add=true}});if(add){try{localStorage.setItem('tags-v1',JSON.stringify(CT))}catch(e){}if(S.v==='tags')render()}if(CT.some(function(t){return r.indexOf(t)<0}))pushCT()},function(){})}
 
-/* 検索・外部DB（TMDB ja-JP + ko-KR / AniList / TVmaze / Wikidata） */
 function api(path){return fetch('https://api.themoviedb.org/3'+path,{headers:{Authorization:'Bearer '+TOKEN,accept:'application/json'}}).then(function(r){if(r.status===401)throw new Error('401');if(!r.ok)throw new Error(String(r.status));return r.json()})}
 function alPost(q,v){return fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:q,variables:v})}).then(function(r){if(!r.ok)throw new Error(String(r.status));return r.json()})}
 function jsonOK(r){if(!r.ok)throw new Error(String(r.status));return r.json()}
@@ -268,15 +292,15 @@ function upRes(){var el=document.getElementById('res');if(el)el.innerHTML=resHtm
 function search(q){q=q.trim();if(!q){S.res=[];S.msg='';upRes();return}S.msg='検索中…';upRes();var bad=false;var f=function(p){return p.catch(function(e){if(e.message==='401')bad=true;return[]})};
 Promise.all([f(alSearch(q)),TOKEN?f(tmSearch(q)):Promise.resolve([]),f(tvSearch(q)),f(wdSearch(q))]).then(function(r){if(S.tq.trim()!==q)return;var a=r[0],t=r[1],v=r[2],w=r[3],tt=t.filter(function(z){return z.src!=='person'}),pp=t.filter(function(z){return z.src==='person'}),m=[],n=Math.max(a.length,tt.length,v.length,w.length);for(var i=0;i<n;i++){if(tt[i])m.push(tt[i]);if(w[i])m.push(w[i]);if(a[i])m.push(a[i]);if(v[i])m.push(v[i])}S.res=m.slice(0,14).concat(pp.slice(0,2));S.msg=S.res.length?'':(bad?'TMDBのキーが無効です。キーを削除して入れ直してください':'見つかりませんでした');upRes()})}
 
-/* 配信先自動取得＋自動追加 */
+/* 配信先自動取得＋各サービスの直接検索URLを自動入力 */
 function autoFillProviders(autoOpen){
   var d=S.d,P=S.pv,tasks=[],had=!!d.sid;
   if(autoOpen){P.open=true;P.msg='配信先を自動調査中…';P.data=null;P.extra=[];P.guess=false}
-  function addAuto(name,url){
+  function addAuto(name,directUrl){
     if(!name)return;
     d.links=d.links||[];
     if(!d.links.some(function(l){return l.name===name})){
-      d.links.push({name:name,url:url||'',auto:true});
+      d.links.push({name:name,url:directUrl||directServiceUrl(name,d.title,''),auto:true});
     }
   }
   if(d.alid){
@@ -302,7 +326,9 @@ function autoFillProviders(autoOpen){
           P.guess=!had;
           var flat=(r.flatrate||[]).map(function(p){return p.provider_name});
           var free=(r.ads||[]).concat(r.free||[]).map(function(p){return p.provider_name});
-          (flat.length?flat:free).forEach(function(nm){addAuto(nm,r.link||'')});
+          (flat.length?flat:free).forEach(function(nm){
+            addAuto(nm,directServiceUrl(nm,d.title,r.link||''));
+          });
         }
       });
     }).catch(function(){}));
@@ -314,7 +340,7 @@ function autoFillProviders(autoOpen){
   }
   Promise.all(tasks).then(function(){
     var autoCount=(d.links||[]).filter(function(l){return l.auto}).length;
-    P.msg=(P.data||P.extra.length)?(autoCount?'配信先を '+autoCount+' 件自動入力しました':'候補が見つかりました'):'配信情報が見つかりませんでした';
+    P.msg=(P.data||P.extra.length)?(autoCount?'配信先を '+autoCount+' 件自動入力しました（各サービスの検索ページへ直リンク）':'候補が見つかりました'):'配信情報が見つかりませんでした';
     if(autoCount)S.acc.links=true;
     if(autoOpen)render(); else upPV();
   });
@@ -339,11 +365,11 @@ function loadPosters(){var d=S.d,fail=function(){S.pp.list=[];S.pp.msg='読み�
 if(!TOKEN){S.pp.msg='候補を探すにはTMDBのキーが必要です。画像のURLを貼って指定することもできます';upPP();return}
 ensureSid().then(function(ok){if(!ok){S.pp.msg='TMDBで見つかりませんでした。画像のURLを貼って指定できます';upPP();return}return api('/'+d.smt+'/'+d.sid+'/images?include_image_language=ja,en,null').then(function(j){var l=(j.posters||[]).slice().sort(function(a,b){var ra=a.iso_639_1==='ja'?0:1,rb=b.iso_639_1==='ja'?0:1;return ra-rb||(b.vote_average||0)-(a.vote_average||0)}).slice(0,15);S.pp.list=l.map(function(p){return{p:p.file_path,l:p.iso_639_1||''}});S.pp.msg=l.length?'':'候補が見つかりませんでした';upPP()})}).catch(fail)}
 function pvInner(){var P=S.pv,h='<div class="row"><div class="lab">配信しているサービス（日本）</div><button class="lnk" data-a="pvo">閉じる</button></div>';if(P.msg)h+='<div class="mut">'+P.msg+'</div>';
-var chip=function(n,u){var on=(S.d.links||[]).some(function(l){return l.name===n});return '<button class="chip'+(on?' on':' gray')+'" data-a="pvadd" data-n="'+esc(n)+'" data-u="'+esc(u||'')+'">'+(on?'✓ ':'＋ ')+esc(n)+'</button>'};
-if(P.data){P.data.groups.forEach(function(g){h+='<div><div class="fl">'+g[0]+'</div><div class="scroll wrap">'+g[1].map(function(n){return chip(n,P.data.link)}).join('')+'</div></div>'});if(P.data.link)h+='<a href="'+esc(P.data.link)+'" target="_blank" rel="noopener noreferrer" style="color:var(--lnk);font-size:13px">TMDBの配信ページを開く ↗</a>'}
-if(P.extra&&P.extra.length)h+='<div><div class="fl">AniListの配信リンク（作品ページへの直リンク）</div><div class="scroll wrap">'+P.extra.map(function(l){return chip(l.name,l.url)}).join('')+'</div></div>';
+var chip=function(n,u){var on=(S.d.links||[]).some(function(l){return l.name===n});var durl=directServiceUrl(n,S.d.title,u||'');return '<button class="chip'+(on?' on':' gray')+'" data-a="pvadd" data-n="'+esc(n)+'" data-u="'+esc(durl)+'">'+(on?'✓ ':'＋ ')+esc(n)+'</button>'};
+if(P.data){P.data.groups.forEach(function(g){h+='<div><div class="fl">'+g[0]+'</div><div class="scroll wrap">'+g[1].map(function(n){return chip(n,P.data.link)}).join('')+'</div></div>'});if(P.data.link)h+='<a href="'+esc(P.data.link)+'" target="_blank" rel="noopener noreferrer" style="color:var(--lnk);font-size:13px">JustWatchの一覧ページも見る ↗</a>'}
+if(P.extra&&P.extra.length)h+='<div><div class="fl">AniListの配信リンク（作品ページへの直リンク）</div><div class="scroll wrap">'+P.extra.map(function(l){return '<button class="chip'+((S.d.links||[]).some(function(x){return x.name===l.name})?' on':' gray')+'" data-a="pvadd" data-n="'+esc(l.name)+'" data-u="'+esc(l.url)+'">'+((S.d.links||[]).some(function(x){return x.name===l.name})?'✓ ':'＋ ')+esc(l.name)+'</button>'}).join('')+'</div></div>';
 if(P.guess&&P.data)h+='<div class="mut" style="font-size:12px">タイトルから探した結果です。違う作品のときは、検索から選び直してください</div>';
-return h+'<div class="mut" style="font-size:11px">配信情報：<a href="https://www.justwatch.com" target="_blank" rel="noopener noreferrer" style="color:inherit">JustWatch</a>（TMDB経由）。作品選択時に見放題・無料配信を自動入力します。</div>'}
+return h+'<div class="mut" style="font-size:11px">チップを押すと、その配信サイトの検索ページへ直接飛ぶリンクとして追加・解除できます。</div>'}
 function pvBlock(){return S.pv.open?'<div id="pv" class="stack" style="gap:10px;padding:12px;border-radius:16px;background:var(--sky)">'+pvInner()+'</div>':''}
 function upPV(){var el=document.getElementById('pv');if(el)el.innerHTML=pvInner()}
 function loadProviders(){autoFillProviders(false)}
@@ -371,9 +397,9 @@ return h}
 function linksInner(d){var ls=d.links||[],h='';
 ls.forEach(function(l,i){h+='<div class="ri" style="min-height:52px;padding:4px 8px 4px 12px;background:var(--bg)">'+(l.url?'<a href="'+esc(l.url)+'" target="_blank" rel="noopener noreferrer" style="flex:1;min-width:0;color:var(--lnk);text-decoration:none;min-height:44px;display:flex;flex-direction:column;justify-content:center"><b style="font-size:14px">'+esc(l.name)+(l.auto?' <span class="pill">自動</span>':'')+' ↗</b><span class="mut" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(l.url)+'</span></a>':'<b style="font-size:14px;flex:1">'+esc(l.name)+(l.auto?' <span class="pill">自動</span>':'')+'</b>')+'<button class="lnk" data-a="lkdel" data-i="'+i+'">削除</button></div>'});
 h+='<button class="chip lav" data-a="pvo" style="align-self:flex-start">配信しているサービスを探す</button>'+pvBlock();
-h+='<div class="fl" style="margin:4px 0 0">自分で追加する（サービスを選ばず、URLだけでもOK）</div><div class="scroll wrap">'+SVC.map(function(s){return '<button class="chip'+(S.lk.name===s?' on':' gray')+'" data-a="lkn" data-v="'+esc(s)+'">'+esc(s)+'</button>'}).join('')+'</div>';
+h+='<div class="fl" style="margin:4px 0 0">自分で追加（アプリの共有テキスト丸ごと貼り付けもOK）</div><div class="scroll wrap">'+SVC.map(function(s){return '<button class="chip'+(S.lk.name===s?' on':' gray')+'" data-a="lkn" data-v="'+esc(s)+'">'+esc(s)+'</button>'}).join('')+'</div>';
 if(S.lk.name==='その他')h+='<input class="inp" id="lkname" placeholder="サービス名" value="'+esc(S.lk.other||'')+'" aria-label="サービス名">';
-return h+'<div class="row" style="gap:8px"><input class="inp" id="lku" type="url" placeholder="作品ページのURL（https://…）" value="'+esc(S.lk.url)+'" aria-label="配信ページのURL" style="flex:1"><button class="btn sub" data-a="lkadd" style="width:auto;padding:0 16px">追加</button></div><div class="req" id="lkmsg" style="font-size:13px"></div>'}
+return h+'<div class="row" style="gap:8px"><input class="inp" id="lku" placeholder="URL または共有文をそのまま貼り付け" value="'+esc(S.lk.url)+'" aria-label="配信ページのURL" style="flex:1"><button class="btn sub" data-a="lkadd" style="width:auto;padding:0 16px">追加</button></div><div class="req" id="lkmsg" style="font-size:13px"></div>'}
 
 function accSection(key,title,badge,bodyHtml){
   var open=!!S.acc[key];
@@ -408,7 +434,6 @@ accSection('memo','ひとことメモ',mBadge,memoBody)+
 '</div>'+
 '<button class="btn" data-a="save">保存する</button>'+(S.edit?'<button class="btn sub" data-a="del">'+(S.del?'本当に削除する':'削除')+'</button>':'')+'</div>'}
 
-/* 作品詳細カード（タップしたときにまず開く閲覧画面・右上に編集ボタン） */
 function renderSheet(){
   var el=document.getElementById('sheet');
   if(!S.detailId){el.innerHTML='';return}
@@ -419,10 +444,8 @@ function renderSheet(){
   var vspan=w.sd&&w.ed?(fmtD(w.sd)+'〜'+fmtD(w.ed)):w.ed?(fmtD(w.ed)+' 視聴完了'):w.sd?(fmtD(w.sd)+' 視聴開始'):(w.wy?w.wy+'年視聴':'');
 
   var h='<div class="sheet-bg" data-a="shbg"><div class="detail-card">';
-  /* 上部（四隅の左上：閉じる／右上：編集する） */
   h+='<div class="detail-top"><button class="chip gray" data-a="shclose" style="height:36px;padding:0 14px;font-size:13px">✕ 閉じる</button><button class="chip on" data-a="shedit" data-id="'+w.id+'" data-sx="0" style="height:36px;padding:0 16px;font-size:13px;font-weight:700">✎ 編集する</button></div>';
 
-  /* メインビジュアル＋基本情報 */
   h+='<div class="detail-hero">';
   h+='<div class="detail-poster" style="background:linear-gradient(160deg,'+g[0]+','+g[1]+')">'+(w.poster?'<img src="'+esc(w.poster)+'" alt="'+esc(w.title)+'" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">':esc(w.title))+(er?'<span class="badge">'+esc(er)+'</span>':'')+'</div>';
   h+='<div class="stack" style="gap:6px;flex:1;min-width:0">';
@@ -433,21 +456,19 @@ function renderSheet(){
   if((w.genres||[]).length)h+='<div class="mut" style="font-size:12px">'+esc(w.genres.join(' / '))+'</div>';
   h+='</div></div>';
 
-  /* ひとことメモ */
   if(w.memo){
     h+='<div class="stack" style="gap:4px"><div class="fl" style="margin:0">ひとことメモ</div><div class="memo-box">'+esc(w.memo)+'</div></div>';
   }
 
-  /* 配信サイト */
   if((w.links||[]).length){
     h+='<div class="stack" style="gap:6px"><div class="fl" style="margin:0">配信サイト</div><div style="display:flex;flex-wrap:wrap;gap:8px">';
     w.links.forEach(function(l){
-      h+=l.url?'<a class="svc-btn" href="'+esc(l.url)+'" target="_blank" rel="noopener noreferrer">'+esc(l.name)+' ↗</a>':'<span class="svc-btn">'+esc(l.name)+'</span>';
+      var href=l.url&&!/themoviedb\.org/.test(l.url)?l.url:directServiceUrl(l.name,w.title,l.url||'');
+      h+=href?'<a class="svc-btn" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+esc(l.name)+' ↗</a>':'<span class="svc-btn">'+esc(l.name)+'</span>';
     });
     h+='</div></div>';
   }
 
-  /* タグ・出演者 */
   if((w.tags||[]).length){
     h+='<div style="display:flex;flex-wrap:wrap;gap:6px">'+w.tags.map(function(t){return '<span class="pill">#'+esc(t)+'</span>'}).join('')+'</div>';
   }
@@ -455,7 +476,6 @@ function renderSheet(){
     h+='<div class="mut" style="font-size:12px">出演：'+esc(w.cast.join('・'))+'</div>';
   }
 
-  /* シーズン重なりカード（複数シーズンある場合） */
   if(ss.length>1){
     var idx=Math.min(Math.max(S.seriesPick,0),ss.length-1);
     var cur=ss[idx];
@@ -469,7 +489,6 @@ function renderSheet(){
     h+='<div class="ri" style="min-height:56px;flex-direction:column;align-items:stretch;gap:6px"><div class="row"><b>シーズン'+cur.n+'</b><span class="pill">'+esc(cur.status)+'</span></div><div class="mut">'+(cur.rank?'評価：'+esc(rtxt(cur.rank))+' ・ ':'')+(cur.sd||cur.ed?(fmtD(cur.sd)+'〜'+fmtD(cur.ed)):(cur.wy?cur.wy+'年':'視聴日未設定'))+'</div><button class="lnk" data-a="shedit" data-id="'+w.id+'" data-sx="'+idx+'" style="min-height:32px;text-align:left">シーズン'+cur.n+'を編集する →</button></div></div>';
   }
 
-  /* 関連作品（シリーズまとめ） */
   if(rels.length){
     h+='<div class="stack" style="gap:6px;padding-top:4px;border-top:1px solid var(--line)"><div class="lab">関連・シリーズ作品（'+rels.length+'件）</div>';
     rels.forEach(function(rw){
@@ -538,7 +557,7 @@ document.addEventListener('click',function(e){
   else if(a==='unpick'){S.d.poster='';S.d.year='';S.d.overview='';S.d.cast=[];S.d.sid='';S.d.smt='';S.d.alid='';rp()}
   else if(a==='ppo'){S.pp.open=!S.pp.open;if(S.pp.open){S.pp.list=[];S.pp.msg='読み込み中…'}}
   else if(a==='ppick'){var pi=S.pp.list[+v];if(pi){S.d.poster='https://image.tmdb.org/t/p/w342'+pi.p;S.pp.open=false}}
-  else if(a==='purlset'){var pu=document.getElementById('purl').value.trim();if(/^https?:\/\//.test(pu)){S.d.poster=pu;S.pp.open=false}else{S.pp.msg='https:// から始まるURLを入れてください';upPP();return}}
+  else if(a==='purlset'){var pu=extractUrl(document.getElementById('purl').value);if(pu){S.d.poster=pu;S.pp.open=false}else{S.pp.msg='https:// から始まるURLを入れてください';upPP();return}}
   else if(a==='pvo'){S.pv.open=!S.pv.open;if(S.pv.open){S.pv.msg='探しています…';S.pv.data=null;S.pv.extra=[]}}
   else if(a==='pvadd'){var pn=b.dataset.n,pl=b.dataset.u,ls=S.d.links=S.d.links||[],px=-1;ls.forEach(function(l,j){if(l.name===pn)px=j});if(px>=0)ls.splice(px,1);else ls.push({name:pn,url:pl});upPV();render2();return}
   else if(a==='dco'){S.d.country=S.d.country===v?'':v}else if(a==='dki'){tog(S.d.kinds,v)}else if(a==='dgn'){tog(S.d.genres,v)}
@@ -559,7 +578,15 @@ document.addEventListener('click',function(e){
   else if(a==='relgo'){if(!commitWork())return;openWork(Number(b.dataset.id))}
   else if(a==='lkn'){S.lk.name=S.lk.name===v?'':v}
   else if(a==='lkdel'){S.d.links.splice(ix,1)}
-  else if(a==='lkadd'){var u=S.lk.url.trim(),nm=S.lk.name==='その他'?((S.lk.other||'').trim()||'その他'):S.lk.name;if(u&&!/^https?:\/\//i.test(u)){document.getElementById('lkmsg').textContent='URLは https:// から始まる形で入れてください';return}if(!u&&!nm){document.getElementById('lkmsg').textContent='サービスを選ぶか、URLを入れてください';return}if(!nm)nm=svcFromUrl(u)||'配信先';S.d.links=S.d.links||[];S.d.links.push({name:nm,url:u});S.lk={name:'',url:'',other:''}}
+  else if(a==='lkadd'){
+    var raw=S.lk.url.trim(),u=extractUrl(raw);
+    var nm=S.lk.name==='その他'?((S.lk.other||'').trim()||'その他'):S.lk.name;
+    if(raw&&!u){document.getElementById('lkmsg').textContent='URL（https://…）が見つかりませんでした';return}
+    if(!u&&!nm){document.getElementById('lkmsg').textContent='サービスを選ぶか、URL（共有テキスト）を入れてください';return}
+    if(!nm)nm=svcFromUrl(u)||'配信先';
+    if(!u&&nm)u=directServiceUrl(nm,S.d.title,'');
+    S.d.links=S.d.links||[];S.d.links.push({name:nm,url:u});S.lk={name:'',url:'',other:''};
+  }
   else if(a==='tag'){tog(S.d.tags,v)}
   else if(a==='ntag'){S.ntag=!S.ntag}
   else if(a==='tagadd'){doTagAdd()}
