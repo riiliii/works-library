@@ -315,21 +315,14 @@ function menuHtml(){var o=[['new','追加が新しい順'],['old','追加が古�
 function sortRow(n){return '<div class="row"><span class="mut">全 '+n+' 作品</span><div style="position:relative"><button class="sel" data-a="menu" aria-haspopup="true" aria-label="並び替えとメニュー">並び替え <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>'+(S.menu?menuHtml():'')+'</div></div>'}
 function list(){return '<div class="stack"><h1>作品一覧</h1>'+sortRow(works.length)+'<div class="grid">'+(works.length?gridHtml(sortW(works.slice()),true):empty())+'</div></div>'}
 function yrRow(lab,k1,k2,ph1,ph2){return '<div><div class="fl">'+lab+'</div><div class="row" style="justify-content:flex-start;gap:8px"><input class="inp" id="'+k1+'" type="number" inputmode="numeric" placeholder="'+ph1+'" value="'+esc(S[k1])+'" aria-label="'+lab+' から" style="width:110px"><span class="mut">〜</span><input class="inp" id="'+k2+'" type="number" inputmode="numeric" placeholder="'+ph2+'" value="'+esc(S[k2])+'" aria-label="'+lab+' まで" style="width:110px"></div></div>'}
-function fBadge(on, label) {
-  return on ? (label || '設定中') : '';
-}
-
-function fList(html) {
-  return '<div class="wrap" style="display:flex;gap:8px">' + html + '</div>';
-}
-
+function fBadge(on, label) {return on ? (label || '設定中') : '';}
+function fList(html) {return '<div class="wrap" style="display:flex;gap:8px">' + html + '</div>';}
 function filtersHtml() {
   var gBadge = fBadge(S.fg.length, S.fg.length + '件');
   var rBadge = fBadge(S.rn.length, S.rn.length + '件');
   var tBadge = fBadge(S.ft.length, S.ft.length + '件');
   var pyBadge = fBadge(S.py1 || S.py2, (S.py1 || '') + '〜' + (S.py2 || ''));
-  var vyBadge = fBadge(S.vy1 || S.vy2, (S.vy1 || '') + '〜' + (S.vy2 || ''));　
-  
+  var vyBadge = fBadge(S.vy1 || S.vy2, (S.vy1 || '') + '〜' + (S.vy2 || ''));　 
   return '<div class="stack" style="gap:12px">' +
     '<div><div class="fl">視聴状況</div>' + fList(chips(ST, S.st, 'st', true)) + '</div>' +
     '<div><div class="fl">国・地域（1つ）</div>' + fList(chips(CO, S.fc, 'fc', true)) + '</div>' +
