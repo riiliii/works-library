@@ -328,18 +328,8 @@ function filtersHtml() {
   var rBadge = fBadge(S.rn.length, S.rn.length + '件');
   var tBadge = fBadge(S.ft.length, S.ft.length + '件');
   var pyBadge = fBadge(S.py1 || S.py2, (S.py1 || '') + '〜' + (S.py2 || ''));
-  var vyBadge = fBadge(S.vy1 || S.vy2, (S.vy1 || '') + '〜' + (S.vy2 || ''));
-
-  else if (a === 'fr') {
-  S.st = '';
-  rf();
-  S.acc.f_genre = false;
-  S.acc.f_rank = false;
-  S.acc.f_tag = false;
-  S.acc.f_pyear = false;
-  S.acc.f_vyear = false;
-}
-
+  var vyBadge = fBadge(S.vy1 || S.vy2, (S.vy1 || '') + '〜' + (S.vy2 || ''));　
+  
   return '<div class="stack" style="gap:12px">' +
     '<div><div class="fl">視聴状況</div>' + fList(chips(ST, S.st, 'st', true)) + '</div>' +
     '<div><div class="fl">国・地域（1つ）</div>' + fList(chips(CO, S.fc, 'fc', true)) + '</div>' +
@@ -356,6 +346,15 @@ function filtersHtml() {
       yrRow('視聴年（から〜まで）', 'vy1', 'vy2', '2020', '2025')) +
     '<button class="lnk" data-a="fr" style="text-align:left">絞り込みをリセット</button>' +
   '</div>';
+  else if (a === 'fr') {
+  S.st = '';
+  rf();
+  S.acc.f_genre = false;
+  S.acc.f_rank = false;
+  S.acc.f_tag = false;
+  S.acc.f_pyear = false;
+  S.acc.f_vyear = false;
+  }
 }
 
 function sresHtml(){if(!hasCond())return '<div class="empty">キーワードを入れるか、条件を選ぶと、作品が出てきます</div>';var l=filtered();return '<div class="stack">'+sortRow(l.length).replace('全 ',l.length+' 件 / 全 ')+'<div class="grid">'+gridHtml(l)+'</div></div>'}
