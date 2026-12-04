@@ -783,7 +783,15 @@ document.addEventListener('click',function(e){
   else if(a==='gok'){S.v='search';S.st='';rf();S.fk=[v];S.q=''}
   else if(a==='tgo'){S.v='search';S.st='';rf();S.ft=[v];S.q=''}
   else if(a==='grk'){S.v='search';S.st='';rf();S.rn=[v];S.q=''}
-  else if(a==='st'){S.st=v}else if(a==='fc'){S.fc=v}else if(a==='fk'){tog(S.fk,v)}else if(a==='fg'){tog(S.fg,v)}else if(a==='ft'){tog(S.ft,v)}else if(a==='frk'){tog(S.rn,v)}else if(a==='fr'){S.st='';rf()}
+  else if(a==='st'){S.st=v}else if(a==='fc'){S.fc=v}else if(a==='fk'){tog(S.fk,v)}else if(a==='fg'){tog(S.fg,v)}else if(a==='ft'){tog(S.ft,v)}else if(a==='frk'){tog(S.rn,v)}
+  else if(a === 'fr') {
+  　S.st = '';rf();
+  　S.acc.f_genre = false;
+  　S.acc.f_rank = false;
+  　S.acc.f_tag = false;
+  　S.acc.f_pyear = false;
+  　S.acc.f_vyear = false;
+  }
   else if(a==='so'){S.sort=v}else if(a==='menu'){S.menu=!S.menu;S.rm=false}else if(a==='rm'){if(!S.rm){S.rm=true}else{var gone=works.filter(isSample);works=works.filter(function(x){return !isSample(x)});gone.forEach(function(g){pushDel(g.id)});save();S.menu=false;S.rm=false}}
   else if(a==='new'){if(S.v!=='add')S.from=S.v;S.v='add';S.edit=null;S.d=blank();S.relOrig=[];S.del=false;S.tq='';S.res=[];S.msg='';S.who='';S.ntag=false;S.ngenre=false;S.sx=-1;S.rl={open:false,q:''};S.lk=newLk();resetAcc();rp()}
   else if(a==='edit'){S.from=S.v;openWork(Number(b.dataset.id))}
