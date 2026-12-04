@@ -345,8 +345,8 @@ function filtersHtml() {
     accSection('f_vyear', '視聴年', vyBadge,
       yrRow('視聴年（から〜まで）', 'vy1', 'vy2', '2020', '2025')) +
     '<button class="lnk" data-a="fr" style="text-align:left">絞り込みをリセット</button>' +
-  '</div>';
-  else if (a === 'fr') {
+  '</div>'; }
+else if (a === 'fr') {
   S.st = '';
   rf();
   S.acc.f_genre = false;
@@ -354,9 +354,7 @@ function filtersHtml() {
   S.acc.f_tag = false;
   S.acc.f_pyear = false;
   S.acc.f_vyear = false;
-  }
 }
-
 function sresHtml(){if(!hasCond())return '<div class="empty">キーワードを入れるか、条件を選ぶと、作品が出てきます</div>';var l=filtered();return '<div class="stack">'+sortRow(l.length).replace('全 ',l.length+' 件 / 全 ')+'<div class="grid">'+gridHtml(l)+'</div></div>'}
 function searchView(){return '<div class="stack"><h1>検索</h1><input class="inp" id="sq" value="'+esc(S.q)+'" placeholder="作品・出演者・タグ・メモを検索" aria-label="作品・出演者・タグ・メモを検索" style="max-width:560px"><div class="split"><div class="fpane">'+filtersHtml()+'</div><div id="sres" class="rpane">'+sresHtml()+'</div></div></div>'}
 function tagsView(){return '<div class="stack"><h1>タグ</h1><div class="mut">タップすると、そのタグの作品を検索します</div><div class="row"><input class="inp" id="nt2" placeholder="新しいタグ" aria-label="新しいタグ" style="flex:1"><button class="btn sub" data-a="tagadd2" style="width:auto;padding:0 20px">追加</button></div><div class="stack" style="gap:8px">'+allTags().map(function(t){var n=works.filter(function(w){return w.tags.indexOf(t)>=0}).length;return '<button class="ri" style="min-height:52px" data-a="tgo" data-v="'+esc(t)+'"><b style="font-size:14px;flex:1">'+esc(t)+'</b><span class="mut">'+n+'件</span></button>'}).join('')+'</div></div>'}
