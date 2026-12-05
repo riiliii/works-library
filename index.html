@@ -342,7 +342,7 @@ function filtersHtml() {
 
 function sresHtml(){if(!hasCond())return '<div class="empty">キーワードを入れるか、条件を選ぶと、作品が出てきます</div>';var l=filtered();return '<div class="stack">'+sortRow(l.length).replace('全 ',l.length+' 件 / 全 ')+'<div class="grid">'+gridHtml(l)+'</div></div>'}
 function searchView(){return '<div class="stack"><h1>検索</h1><input class="inp" id="sq" value="'+esc(S.q)+'" placeholder="作品・出演者・タグ・メモを検索" aria-label="作品・出演者・タグ・メモを検索" style="max-width:560px"><div class="split"><div class="fpane">'+filtersHtml()+'</div><div id="sres" class="rpane">'+sresHtml()+'</div></div></div>'}
-function tagsView(){return '<div class="stack"><h1>タグ</h1><div class="mut">タップすると、そのタグの作品を検索します</div><div class="row"><input class="inp" id="nt2" placeholder="新しいタグ" aria-label="新しいタグ" style="flex:1"><button class="btn sub" data-a="tagadd2" style="width:auto;padding:0 20px">追加</button></div><div class="stack" style="gap:8px">'+allTags().map(function(t){var n=works.filter(function(w){return w.tags.indexOf(t)>=0}).length;return '<button class="ri" style="min-height:52px" data-a="tgo" data-v="'+esc(t)+'"><b style="font-size:14px;flex:1">'+esc(t)+'</b><span class="mut">'+n+'件</span></button>'}).join('')+'</div></div>'}
+function tagsView(){return '<div class="stack"><h1>タグ</h1><div class="mut">タップすると、そのタグの作品を検索します。不要なタグは「削除」で作品からも取り除けます</div><div class="row"><input class="inp" id="nt2" placeholder="新しいタグ" aria-label="新しいタグ" style="flex:1"><button class="btn sub" data-a="tagadd2" style="width:auto;padding:0 20px">追加</button></div><div class="stack" style="gap:8px">'+allTags().map(function(t){var n=works.filter(function(w){return w.tags.indexOf(t)>=0}).length;return '<div class="ri" style="min-height:52px;padding:4px 8px 4px 12px"><button data-a="tgo" data-v="'+esc(t)+'" style="display:flex;align-items:center;gap:8px;flex:1;min-height:44px;background:none;text-align:left;color:inherit"><b style="font-size:14px;flex:1">'+esc(t)+'</b><span class="mut">'+n+'件</span></button>'+(TG.indexOf(t)<0?'<button class="lnk" data-a="tagdel" data-v="'+esc(t)+'" style="padding:8px">削除</button>':'')+'</div>'}).join('')+'</div></div>'}
 function barRow(label,val,max,right){return '<div style="display:flex;align-items:center;gap:8px"><span style="width:88px;font-size:13px;flex:none">'+esc(label)+'</span><div style="flex:1;height:10px;border-radius:5px;background:var(--gray)"><div style="width:'+(max?Math.round(val/max*100):0)+'%;height:100%;border-radius:5px;background:var(--acc)"></div></div><span class="mut" style="width:76px;text-align:right;flex:none">'+esc(right)+'</span></div>'}
 function sec(t,rows){return '<div class="stack" style="gap:10px"><h2>'+t+'</h2>'+(rows?'<div class="stack" style="gap:8px">'+rows+'</div>':'<div class="mut">まだデータがありません</div>')+'</div>'}
 function statsView(){var done=works.filter(function(w){return w.status==='視聴済'}),rated=done.filter(function(w){return effRank(w)});
@@ -754,6 +754,7 @@ function resetAcc(){S.acc={seasons:false,dates:false,links:false,rel:false,memo:
 function newLk(){return{name:'',url:'',other:'',rep:-1}}
 function doTagAdd(){var el=document.getElementById('nt');var t=el?el.value.trim():'';if(t){if(allTags().indexOf(t)<0){CT.push(t);saveCT()}if(S.d.tags.indexOf(t)<0)S.d.tags.push(t)}S.ntag=false}
 function doTagAdd2(){var el=document.getElementById('nt2');var t=el?el.value.trim():'';if(t&&allTags().indexOf(t)<0){CT.push(t);saveCT()}}
+ function deleteTag(t){if(!t||TG.indexOf(t)>=0)return;if(!confirm('「'+t+'」をタグ一覧と全作品から削除しますか？この操作は元に戻せません。先にバックアップを保存してください。'))return;CT=CT.filter(function(x){return x!==t});saveCT();works.forEach(function(w){if((w.tags||[]).indexOf(t)>=0){w.tags=w.tags.filter(function(x){return x!==t});w.u=Date.now();push(w)}});save();render()}
 function doGenreAdd(){var el=document.getElementById('ng');var g=el?el.value.trim():'';if(g){if(allGenres().indexOf(g)<0){CG.push(g);saveCG()}if(S.d.genres.indexOf(g)<0)S.d.genres.push(g)}S.ngenre=false}
 function dest(){return(S.from==='search'||S.from==='cal')?S.from:'list'}
 function relLink(oid,myid,add){var o=works.filter(function(x){return x.id===oid})[0];if(!o)return;o.rel=o.rel||[];var i=o.rel.indexOf(myid);if(add&&i<0)o.rel.push(myid);else if(!add&&i>=0)o.rel.splice(i,1);else return;o.u=Date.now();push(o)}
@@ -853,6 +854,7 @@ document.addEventListener('click',function(e){
   else if(a==='ntag'){S.ntag=!S.ntag}
   else if(a==='tagadd'){doTagAdd()}
   else if(a==='tagadd2'){doTagAdd2()}
+   else if(a==='tagdel'){deleteTag(v);return}
   else if(a==='ngenre'){S.ngenre=!S.ngenre}
   else if(a==='genreadd'){doGenreAdd()}
   else if(a==='fav'){S.d.fav=!S.d.fav}
