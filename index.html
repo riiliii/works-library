@@ -46,6 +46,7 @@ h2{margin:0;font-size:16px}
 .empty{text-align:center;padding:40px 0;color:var(--mut);font-size:14px;display:flex;flex-direction:column;align-items:center;gap:12px}
 .btn{height:52px;border-radius:26px;background:var(--acc);color:var(--aink);font-size:16px;font-weight:700;width:100%}
 .btn.sub{background:var(--gray);color:var(--ink);font-weight:500;height:44px;font-size:14px}
+.btn.danger{background:#D32F2F;color:#fff}
 .lab{font-size:13px;font-weight:700}
 .sel{height:40px;border:0;border-radius:20px;background:var(--sky);padding:0 14px;font-size:13px;font-family:inherit;color:var(--ink);display:inline-flex;align-items:center;gap:6px}
 .menu{position:absolute;right:0;top:44px;z-index:20;background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:6px;min-width:220px;box-shadow:0 8px 24px rgba(0,0,0,.15)}
@@ -70,6 +71,13 @@ h2{margin:0;font-size:16px}
 .poster-box{display:flex;gap:12px;align-items:center;padding:12px;border-radius:16px;background:var(--gray)}
 .poster-prev{width:64px;aspect-ratio:2/3;border-radius:10px;flex:none;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center;font-size:11px;color:#10243F;font-weight:700;text-align:center;padding:4px}
 .toast{display:none;position:fixed;left:16px;right:16px;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:80;background:#10243F;color:#fff;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.5;box-shadow:0 8px 24px rgba(0,0,0,.3);text-align:center}
+.chk-box{width:22px;height:22px;border-radius:6px;border:2px solid var(--mut);display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:none;background:var(--bg)}
+.chk-box.on{background:var(--acc);border-color:var(--acc);color:var(--aink)}
+.del-pill{height:34px;padding:0 12px;border-radius:17px;background:var(--bg);color:#C62828;font-size:12px;font-weight:700;flex:none}
+.del-pill.confirm{background:#D32F2F;color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .del-pill{color:#FF8A80}:root:not([data-theme="light"]) .del-pill.confirm{color:#fff}}
+:root[data-theme="dark"] .del-pill{color:#FF8A80}
+:root[data-theme="dark"] .del-pill.confirm{color:#fff}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
 nav div{max-width:480px;margin:0 auto;height:72px;display:flex;align-items:center;justify-content:space-around}
 nav button{background:none;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:56px;min-height:44px;color:var(--mut);font-size:11px}
@@ -126,7 +134,7 @@ var CG=[];try{CG=JSON.parse(localStorage.getItem('genres-v1')||'[]')}catch(e){}
 var TOKEN='';try{TOKEN=localStorage.getItem('tmdb-token')||''}catch(e){}
 var TM=null,LV='';
 var FB=null,AU=null,SY={uid:'',uw:null,ut:null,ug:null};
-var S={menu:false,rm:false,v:'home',from:'',st:'',fc:'',fk:[],fg:[],ft:[],rn:[],py1:'',py2:'',vy1:'',vy2:'',q:'',sort:'new',edit:null,d:null,del:false,tq:'',res:[],msg:'',who:'',ntag:false,ngenre:false,user:null,sync:'',pp:{open:false,list:[],msg:''},spp:{open:false,list:[],msg:''},pv:{open:false,msg:'',data:null,extra:[],guess:false},sx:-1,rl:{open:false,q:''},si:{open:false,q:'',delOrig:true,queuedDel:[],queuedLink:[]},lk:{name:'',url:'',other:'',rep:-1},relOrig:[],acc:{seasons:false,dates:false,links:false,rel:false,memo:false},detailId:null,seriesPick:-1};
+var S={menu:false,rm:false,v:'home',from:'',st:'',fc:'',fk:[],fg:[],ft:[],rn:[],py1:'',py2:'',vy1:'',vy2:'',q:'',sort:'new',edit:null,d:null,del:false,tq:'',res:[],msg:'',who:'',ntag:false,ngenre:false,user:null,sync:'',pp:{open:false,list:[],msg:''},spp:{open:false,list:[],msg:''},pv:{open:false,msg:'',data:null,extra:[],guess:false},sx:-1,rl:{open:false,q:''},si:{open:false,q:'',delOrig:true,queuedDel:[],queuedLink:[]},lk:{name:'',url:'',other:'',rep:-1},relOrig:[],acc:{seasons:false,dates:false,links:false,rel:false,memo:false},detailId:null,seriesPick:-1,tm:{edit:false,tab:'tag',selT:[],selG:[],cfm:'',bulkCfm:false}};
 function toast(m){var el=document.getElementById('toast');if(!el){el=document.createElement('div');el.id='toast';el.className='toast';document.body.appendChild(el)}el.textContent=m;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){el.style.display='none'},7000)}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(works));return true}catch(e){toast('この端末の保存容量がいっぱいで、保存できませんでした。バックアップ画面の「画像を軽くする」を試すか、画像の多い作品を整理してください。');return false}}
 function saveCT(){try{localStorage.setItem('tags-v1',JSON.stringify(CT))}catch(e){}pushCT()}
@@ -145,6 +153,34 @@ function fmtD(s){return s?(parseInt(s.slice(5,7),10)+'/'+parseInt(s.slice(8,10),
 function effRank(w){if(w.rank)return w.rank;var v=(w.seasons||[]).filter(function(s){return s.rank}).map(function(s){return RV[s.rank]});if(!v.length)return '';var a=v.reduce(function(x,y){return x+y},0)/v.length;return RANKS[10-Math.min(10,Math.max(1,Math.round(a)))]}
 function nVw(w){return(w.seasons||[]).filter(function(s){return s.status==='視聴済'}).length}
 function seasonDisplayTitle(w,s){return (s&&s.title&&s.title.trim())?s.title.trim():(w.title+' シーズン'+s.n)}
+
+/* タグ・詳細ジャンルの削除処理（カスタム一覧・全作品・フィルター選択状態・同期まで一括反映） */
+function removeLabels(kind,items){
+  if(!items||!items.length)return 0;
+  var set={};items.forEach(function(x){set[x]=1});
+  var now=Date.now(),touched=0;
+  if(kind==='tag'){
+    CT=CT.filter(function(t){return !set[t]});
+    saveCT();
+    S.ft=S.ft.filter(function(t){return !set[t]});
+    works.forEach(function(w){
+      var b=(w.tags||[]).length;
+      w.tags=(w.tags||[]).filter(function(t){return !set[t]});
+      if(w.tags.length!==b){w.u=now;push(w);touched++}
+    });
+  }else{
+    CG=CG.filter(function(g){return !set[g]});
+    saveCG();
+    S.fg=S.fg.filter(function(g){return !set[g]});
+    works.forEach(function(w){
+      var b=(w.genres||[]).length;
+      w.genres=(w.genres||[]).filter(function(g){return !set[g]});
+      if(w.genres.length!==b){w.u=now;push(w);touched++}
+    });
+  }
+  save();
+  return touched;
+}
 
 /* シリーズ全体の制作年ラベル（例: 2021年〜2024年 / 2021年） */
 function seriesYearLabel(w){
@@ -322,7 +358,7 @@ function filtersHtml() {
   var rBadge = fBadge(S.rn.length, S.rn.length + '件');
   var tBadge = fBadge(S.ft.length, S.ft.length + '件');
   var pyBadge = fBadge(S.py1 || S.py2, (S.py1 || '') + '〜' + (S.py2 || ''));
-  var vyBadge = fBadge(S.vy1 || S.vy2, (S.vy1 || '') + '〜' + (S.vy2 || ''));　 
+  var vyBadge = fBadge(S.vy1 || S.vy2, (S.vy1 || '') + '〜' + (S.vy2 || ''));  
   return '<div class="stack" style="gap:12px">' +
     '<div><div class="fl">視聴状況</div>' + fList(chips(ST, S.st, 'st', true)) + '</div>' +
     '<div><div class="fl">国・地域（1つ）</div>' + fList(chips(CO, S.fc, 'fc', true)) + '</div>' +
@@ -342,7 +378,68 @@ function filtersHtml() {
 
 function sresHtml(){if(!hasCond())return '<div class="empty">キーワードを入れるか、条件を選ぶと、作品が出てきます</div>';var l=filtered();return '<div class="stack">'+sortRow(l.length).replace('全 ',l.length+' 件 / 全 ')+'<div class="grid">'+gridHtml(l)+'</div></div>'}
 function searchView(){return '<div class="stack"><h1>検索</h1><input class="inp" id="sq" value="'+esc(S.q)+'" placeholder="作品・出演者・タグ・メモを検索" aria-label="作品・出演者・タグ・メモを検索" style="max-width:560px"><div class="split"><div class="fpane">'+filtersHtml()+'</div><div id="sres" class="rpane">'+sresHtml()+'</div></div></div>'}
-function tagsView(){return '<div class="stack"><h1>タグ</h1><div class="mut">タップすると、そのタグの作品を検索します</div><div class="row"><input class="inp" id="nt2" placeholder="新しいタグ" aria-label="新しいタグ" style="flex:1"><button class="btn sub" data-a="tagadd2" style="width:auto;padding:0 20px">追加</button></div><div class="stack" style="gap:8px">'+allTags().map(function(t){var n=works.filter(function(w){return w.tags.indexOf(t)>=0}).length;return '<button class="ri" style="min-height:52px" data-a="tgo" data-v="'+esc(t)+'"><b style="font-size:14px;flex:1">'+esc(t)+'</b><span class="mut">'+n+'件</span></button>'}).join('')+'</div></div>'}
+
+/* タグ・詳細ジャンルの管理（個別削除＆一括削除つき） */
+function tagsView(){
+  var tm=S.tm,isG=tm.tab==='genre';
+  var list=isG?allGenres():allTags();
+  var base=isG?GN:TG;
+  var sel=isG?tm.selG:tm.selT;
+  var counts={};
+  list.forEach(function(item){
+    counts[item]=works.filter(function(w){return (isG?(w.genres||[]):(w.tags||[])).indexOf(item)>=0}).length;
+  });
+  var unusedCount=list.filter(function(item){return base.indexOf(item)<0&&counts[item]===0}).length;
+  var customCount=list.filter(function(item){return base.indexOf(item)<0}).length;
+
+  var h='<div class="stack">';
+  h+='<div class="row"><h1>タグ・ジャンル管理</h1><button class="chip'+(tm.edit?' on':' gray')+'" data-a="tmedit">'+(tm.edit?'完了':'整理・削除')+'</button></div>';
+  h+='<div class="row" style="gap:8px">'+
+    '<button class="chip'+(!isG?' on':' gray')+'" data-a="tmtab" data-v="tag" style="flex:1">好みタグ（'+allTags().length+'）</button>'+
+    '<button class="chip'+(isG?' on':' gray')+'" data-a="tmtab" data-v="genre" style="flex:1">詳細ジャンル（'+allGenres().length+'）</button>'+
+  '</div>';
+  h+='<div class="mut">'+(tm.edit?'削除したい項目にチェックを入れてまとめて消すか、右の「削除」で1つずつ消せます（作品データは消えません）':'タップすると、その'+(isG?'ジャンル':'タグ')+'の作品を検索します')+'</div>';
+
+  if(!tm.edit){
+    h+='<div class="row"><input class="inp" id="nt2" placeholder="'+(isG?'新しい詳細ジャンル':'新しい好みタグ')+'" aria-label="新しい項目" style="flex:1"><button class="btn sub" data-a="tagadd2" style="width:auto;padding:0 20px">追加</button></div>';
+  }else{
+    h+='<div class="stack" style="gap:8px;padding:12px;border-radius:16px;background:var(--sky)">';
+    h+='<div class="row"><span class="lab">一括選択・整理</span><span class="mut">'+sel.length+'件選択中</span></div>';
+    h+='<div class="wrap" style="display:flex;gap:6px">';
+    if(customCount>0)h+='<button class="chip" data-a="tmselcustom" style="height:34px;padding:0 12px;font-size:12px;background:var(--bg)">追加分を全選択（'+customCount+'）</button>';
+    if(unusedCount>0)h+='<button class="chip" data-a="tmselunused" style="height:34px;padding:0 12px;font-size:12px;background:var(--bg)">0件の追加分を選択（'+unusedCount+'）</button>';
+    if(sel.length>0)h+='<button class="chip" data-a="tmselclear" style="height:34px;padding:0 12px;font-size:12px;background:var(--bg)">選択解除</button>';
+    h+='</div>';
+    if(sel.length>0){
+      h+='<button class="btn danger" data-a="tmbulkdel" style="height:44px;font-size:14px">'+(tm.bulkCfm?'本当に削除する（'+sel.length+'件を作品からも除去）':'選択した '+sel.length+' 件をまとめて削除')+'</button>';
+    }
+    h+='</div>';
+  }
+
+  h+='<div class="stack" style="gap:8px">';
+  list.forEach(function(item){
+    var n=counts[item]||0;
+    var isCustom=base.indexOf(item)<0;
+    var sub=n+'件'+(isCustom?' ・ 追加分':' ・ 初期');
+    if(!tm.edit){
+      h+='<button class="ri" style="min-height:52px;padding:8px 14px" data-a="'+(isG?'ggo':'tgo')+'" data-v="'+esc(item)+'"><b style="font-size:14px;flex:1">'+esc(item)+'</b><span class="mut">'+sub+'</span></button>';
+    }else{
+      var checked=sel.indexOf(item)>=0;
+      var cfmKey=(isG?'g:':'t:')+item;
+      var isCfm=tm.cfm===cfmKey;
+      h+='<div class="ri" style="min-height:52px;padding:6px 10px 6px 12px;gap:10px">'+
+        '<button type="button" data-a="tmchk" data-v="'+esc(item)+'" style="background:none;display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-align:left;min-height:40px;padding:0">'+
+          '<span class="chk-box'+(checked?' on':'')+'">'+(checked?'✓':'')+'</span>'+
+          '<span class="stack" style="gap:2px;flex:1;min-width:0"><b style="font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(item)+'</b><span class="mut" style="font-size:12px">'+sub+'</span></span>'+
+        '</button>'+
+        '<button type="button" class="del-pill'+(isCfm?' confirm':'')+'" data-a="tmdel1" data-v="'+esc(item)+'">'+(isCfm?'本当に削除':'削除')+'</button>'+
+      '</div>';
+    }
+  });
+  h+='</div></div>';
+  return h;
+}
+
 function barRow(label,val,max,right){return '<div style="display:flex;align-items:center;gap:8px"><span style="width:88px;font-size:13px;flex:none">'+esc(label)+'</span><div style="flex:1;height:10px;border-radius:5px;background:var(--gray)"><div style="width:'+(max?Math.round(val/max*100):0)+'%;height:100%;border-radius:5px;background:var(--acc)"></div></div><span class="mut" style="width:76px;text-align:right;flex:none">'+esc(right)+'</span></div>'}
 function sec(t,rows){return '<div class="stack" style="gap:10px"><h2>'+t+'</h2>'+(rows?'<div class="stack" style="gap:8px">'+rows+'</div>':'<div class="mut">まだデータがありません</div>')+'</div>'}
 function statsView(){var done=works.filter(function(w){return w.status==='視聴済'}),rated=done.filter(function(w){return effRank(w)});
@@ -390,12 +487,12 @@ function pushDel(id){if(!SY.uid||!FB)return;var m=FB.m[2];m.setDoc(m.doc(FB.db,'
 function pushCT(){if(!SY.uid||!FB)return;var m=FB.m[2];m.setDoc(m.doc(FB.db,'users',SY.uid,'meta','tags'),{list:CT}).catch(function(){})}
 function pushCG(){if(!SY.uid||!FB)return;var m=FB.m[2];m.setDoc(m.doc(FB.db,'users',SY.uid,'meta','genres'),{list:CG}).catch(function(){})}
 function stopSync(){if(SY.uw){SY.uw();SY.uw=null}if(SY.ut){SY.ut();SY.ut=null}if(SY.ug){SY.ug();SY.ug=null}}
-function startSync(u){stopSync();var m=FB.m[2],first=true;
+function startSync(u){stopSync();var m=FB.m[2],first=true,firstT=true,firstG=true;
 SY.uw=m.onSnapshot(m.collection(FB.db,'users',u.uid,'works'),function(snap){var ch=false,remote={};snap.forEach(function(d){var r=d.data();remote[String(r.id)]=r;var l=works.filter(function(x){return String(x.id)===String(r.id)})[0];if(r.del){if(l&&(l.u||l.id)<=(r.u||0)){works=works.filter(function(x){return x!==l});ch=true}return}if(!l){works.push(fix(r));ch=true}else if((r.u||0)>(l.u||l.id)){works[works.indexOf(l)]=fix(r);ch=true}});
 if(first){first=false;works.forEach(function(l){var r=remote[String(l.id)];if(!r||(l.u||l.id)>(r.u||0))push(l)})}
 if(ch){save();if(S.v!=='add')render()}fmsg('同期済み（'+works.length+'件）')},function(err){fmsg(err.code==='permission-denied'?'権限エラー：Firestoreのルールを確認してください':'同期エラー：'+(err.code||err.message))});
-SY.ut=m.onSnapshot(m.doc(FB.db,'users',u.uid,'meta','tags'),function(s){var r=s.exists()?(s.data().list||[]):[],add=false;r.forEach(function(t){if(CT.indexOf(t)<0){CT.push(t);add=true}});if(add){try{localStorage.setItem('tags-v1',JSON.stringify(CT))}catch(e){}if(S.v==='tags'||S.v==='add')render()}if(CT.some(function(t){return r.indexOf(t)<0}))pushCT()},function(){});
-SY.ug=m.onSnapshot(m.doc(FB.db,'users',u.uid,'meta','genres'),function(s){var r=s.exists()?(s.data().list||[]):[],add=false;r.forEach(function(g){if(CG.indexOf(g)<0){CG.push(g);add=true}});if(add){try{localStorage.setItem('genres-v1',JSON.stringify(CG))}catch(e){}if(S.v==='add'||S.v==='search'||S.v==='stats')render()}if(CG.some(function(g){return r.indexOf(g)<0}))pushCG()},function(){})}
+SY.ut=m.onSnapshot(m.doc(FB.db,'users',u.uid,'meta','tags'),function(s){var r=s.exists()?(s.data().list||[]):[];if(firstT){firstT=false;var add=false;r.forEach(function(t){if(CT.indexOf(t)<0){CT.push(t);add=true}});if(add){try{localStorage.setItem('tags-v1',JSON.stringify(CT))}catch(e){}if(S.v==='tags'||S.v==='add')render()}if(CT.some(function(t){return r.indexOf(t)<0}))pushCT()}else{CT=r.slice();try{localStorage.setItem('tags-v1',JSON.stringify(CT))}catch(e){}if(S.v==='tags'||S.v==='add'||S.v==='search')render()}},function(){});
+SY.ug=m.onSnapshot(m.doc(FB.db,'users',u.uid,'meta','genres'),function(s){var r=s.exists()?(s.data().list||[]):[];if(firstG){firstG=false;var add=false;r.forEach(function(g){if(CG.indexOf(g)<0){CG.push(g);add=true}});if(add){try{localStorage.setItem('genres-v1',JSON.stringify(CG))}catch(e){}if(S.v==='tags'||S.v==='add'||S.v==='search'||S.v==='stats')render()}if(CG.some(function(g){return r.indexOf(g)<0}))pushCG()}else{CG=r.slice();try{localStorage.setItem('genres-v1',JSON.stringify(CG))}catch(e){}if(S.v==='tags'||S.v==='add'||S.v==='search'||S.v==='stats')render()}},function(){})}
 
 function api(path){return fetch('https://api.themoviedb.org/3'+path,{headers:{Authorization:'Bearer '+TOKEN,accept:'application/json'}}).then(function(r){if(r.status===401)throw new Error('401');if(!r.ok)throw new Error(String(r.status));return r.json()})}
 function alPost(q,v){return fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:q,variables:v})}).then(function(r){if(!r.ok)throw new Error(String(r.status));return r.json()})}
@@ -753,7 +850,7 @@ function blank(){return{title:'',country:'',kinds:[],genres:[],status:'視聴済
 function resetAcc(){S.acc={seasons:false,dates:false,links:false,rel:false,memo:false}}
 function newLk(){return{name:'',url:'',other:'',rep:-1}}
 function doTagAdd(){var el=document.getElementById('nt');var t=el?el.value.trim():'';if(t){if(allTags().indexOf(t)<0){CT.push(t);saveCT()}if(S.d.tags.indexOf(t)<0)S.d.tags.push(t)}S.ntag=false}
-function doTagAdd2(){var el=document.getElementById('nt2');var t=el?el.value.trim():'';if(t&&allTags().indexOf(t)<0){CT.push(t);saveCT()}}
+function doTagAdd2(){var el=document.getElementById('nt2');var t=el?el.value.trim():'';if(!t)return;if(S.tm.tab==='genre'){if(allGenres().indexOf(t)<0){CG.push(t);saveCG()}}else{if(allTags().indexOf(t)<0){CT.push(t);saveCT()}}}
 function doGenreAdd(){var el=document.getElementById('ng');var g=el?el.value.trim():'';if(g){if(allGenres().indexOf(g)<0){CG.push(g);saveCG()}if(S.d.genres.indexOf(g)<0)S.d.genres.push(g)}S.ngenre=false}
 function dest(){return(S.from==='search'||S.from==='cal')?S.from:'list'}
 function relLink(oid,myid,add){var o=works.filter(function(x){return x.id===oid})[0];if(!o)return;o.rel=o.rel||[];var i=o.rel.indexOf(myid);if(add&&i<0)o.rel.push(myid);else if(!add&&i>=0)o.rel.splice(i,1);else return;o.u=Date.now();push(o)}
@@ -770,6 +867,7 @@ document.addEventListener('click',function(e){
   var a=b.dataset.a,v=b.dataset.v,pv=S.v,ix=+b.dataset.i;
   if(a==='shbg'){if(e.target===b){S.detailId=null;renderSheet()}return}
   if(a!=='menu'&&a!=='rm'){S.menu=false;S.rm=false}
+  if(a!=='tmdel1'&&a!=='tmbulkdel'){S.tm.cfm='';S.tm.bulkCfm=false}
   if(a==='nav'){S.v=v}
   else if(a==='shclose'){S.detailId=null;renderSheet();return}
   else if(a==='cardopen'){S.from=S.v;S.detailId=Number(b.dataset.id);S.seriesPick=-1;renderSheet();return}
@@ -782,15 +880,43 @@ document.addEventListener('click',function(e){
   else if(a==='gost'){S.v='search';S.st=v;rf();S.q=''}
   else if(a==='gok'){S.v='search';S.st='';rf();S.fk=[v];S.q=''}
   else if(a==='tgo'){S.v='search';S.st='';rf();S.ft=[v];S.q=''}
+  else if(a==='ggo'){S.v='search';S.st='';rf();S.fg=[v];S.q=''}
   else if(a==='grk'){S.v='search';S.st='';rf();S.rn=[v];S.q=''}
+  else if(a==='tmedit'){S.tm.edit=!S.tm.edit;S.tm.cfm='';S.tm.bulkCfm=false}
+  else if(a==='tmtab'){S.tm.tab=v;S.tm.cfm='';S.tm.bulkCfm=false}
+  else if(a==='tmchk'){var sa=S.tm.tab==='genre'?S.tm.selG:S.tm.selT;tog(sa,v);S.tm.cfm='';S.tm.bulkCfm=false}
+  else if(a==='tmselcustom'){var isG1=S.tm.tab==='genre',bs1=isG1?GN:TG,al1=isG1?allGenres():allTags();S.tm[isG1?'selG':'selT']=al1.filter(function(x){return bs1.indexOf(x)<0});S.tm.bulkCfm=false}
+  else if(a==='tmselunused'){var isG2=S.tm.tab==='genre',bs2=isG2?GN:TG,al2=isG2?allGenres():allTags();S.tm[isG2?'selG':'selT']=al2.filter(function(x){return bs2.indexOf(x)<0&&!works.some(function(w){return(isG2?(w.genres||[]):(w.tags||[])).indexOf(x)>=0})});S.tm.bulkCfm=false}
+  else if(a==='tmselclear'){S.tm[S.tm.tab==='genre'?'selG':'selT']=[];S.tm.bulkCfm=false}
+  else if(a==='tmdel1'){
+    var isG3=S.tm.tab==='genre',ck=(isG3?'g:':'t:')+v;
+    if(S.tm.cfm!==ck){S.tm.cfm=ck}
+    else{
+      var c1=removeLabels(isG3?'genre':'tag',[v]);
+      var sa3=isG3?S.tm.selG:S.tm.selT,ix3=sa3.indexOf(v);if(ix3>=0)sa3.splice(ix3,1);
+      S.tm.cfm='';
+      toast('「'+v+'」を削除しました（'+c1+'作品から除去）');
+    }
+  }
+  else if(a==='tmbulkdel'){
+    var isG4=S.tm.tab==='genre',sa4=isG4?S.tm.selG:S.tm.selT;
+    if(!sa4.length)return;
+    if(!S.tm.bulkCfm){S.tm.bulkCfm=true}
+    else{
+      var cnt=sa4.length,c2=removeLabels(isG4?'genre':'tag',sa4);
+      S.tm[isG4?'selG':'selT']=[];
+      S.tm.bulkCfm=false;
+      toast(cnt+'件を削除しました（'+c2+'作品から除去）');
+    }
+  }
   else if(a==='st'){S.st=v}else if(a==='fc'){S.fc=v}else if(a==='fk'){tog(S.fk,v)}else if(a==='fg'){tog(S.fg,v)}else if(a==='ft'){tog(S.ft,v)}else if(a==='frk'){tog(S.rn,v)}
   else if(a === 'fr') {
-  　S.st = '';rf();
-  　S.acc.f_genre = false;
-  　S.acc.f_rank = false;
-  　S.acc.f_tag = false;
-  　S.acc.f_pyear = false;
-  　S.acc.f_vyear = false;
+    S.st = '';rf();
+    S.acc.f_genre = false;
+    S.acc.f_rank = false;
+    S.acc.f_tag = false;
+    S.acc.f_pyear = false;
+    S.acc.f_vyear = false;
   }
   else if(a==='so'){S.sort=v}else if(a==='menu'){S.menu=!S.menu;S.rm=false}else if(a==='rm'){if(!S.rm){S.rm=true}else{var gone=works.filter(isSample);works=works.filter(function(x){return !isSample(x)});gone.forEach(function(g){pushDel(g.id)});save();S.menu=false;S.rm=false}}
   else if(a==='new'){if(S.v!=='add')S.from=S.v;S.v='add';S.edit=null;S.d=blank();S.relOrig=[];S.del=false;S.tq='';S.res=[];S.msg='';S.who='';S.ntag=false;S.ngenre=false;S.sx=-1;S.rl={open:false,q:''};S.lk=newLk();resetAcc();rp()}
