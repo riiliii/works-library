@@ -107,6 +107,26 @@ nav .fab{width:52px;height:52px;border-radius:26px;background:var(--acc);color:v
 @media (min-width:1300px){
   .grid{grid-template-columns:repeat(8,1fr)}
 }
+/* ===== 作品カードのふわふわ浮遊 ===== */
+@keyframes floaty{
+  0%,100%{translate:0 0}
+  50%{translate:0 -6px}
+}
+#app .grid>.p[data-a="cardopen"]{
+  animation:floaty 5s ease-in-out infinite;
+  animation-delay:-1.2s;
+}
+#app .grid>.p[data-a="cardopen"]:nth-child(2n){animation-duration:4.4s;animation-delay:-2.6s}
+#app .grid>.p[data-a="cardopen"]:nth-child(3n){animation-duration:5.6s;animation-delay:-.4s}
+#app .grid>.p[data-a="cardopen"]:nth-child(5n){animation-duration:4.8s;animation-delay:-3.4s}
+#app .grid>.p[data-a="cardopen"]:active{animation-play-state:paused}
+@media (hover:hover){
+  #app .grid>.p[data-a="cardopen"]{transition:transform .25s ease}
+  #app .grid>.p[data-a="cardopen"]:hover{transform:scale(1.03);animation-play-state:paused}
+}
+@media (prefers-reduced-motion:reduce){
+  #app .grid>.p[data-a="cardopen"]{animation:none}
+}
 </style>
 </head>
 <body>
