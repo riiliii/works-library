@@ -370,7 +370,8 @@ function hasCond(){return S.q||S.st||S.fc||S.fk.length||S.fg.length||S.ft.length
 function gridHtml(l,nocap){return l.length?l.map(function(w){return poster(w,nocap)}).join(''):''}
 function empty(){return '<div class="empty">まだ作品がありません<button class="chip" data-a="sample">サンプルを入れてみる</button></div>'}
 function backRow(t){return '<div class="row" style="justify-content:flex-start"><button class="chip gray" data-a="nav" data-v="home" style="width:44px;padding:0" aria-label="戻る">←</button><h1 style="font-size:20px">'+t+'</h1></div>'}
-function home(){var c=stCount;{return works.filter(function(w){return w.status===s}).length};var rec=works.slice().sort(function(a,b){return b.id-a.id}).slice(0,6);
+function home(){var c=stCount;
+                var rec=works.slice().sort(function(a,b){return b.id-a.id}).slice(0,6);
 return '<div class="stack"><h1>My Collection</h1><input class="inp" id="hq" placeholder="作品・出演者・タグを検索" aria-label="作品・出演者・タグを検索"><div class="scroll"><button class="chip" data-a="nav" data-v="stats">統計</button><button class="chip" data-a="nav" data-v="cal">視聴履歴</button><button class="chip" data-a="nav" data-v="backup">バックアップ</button><button class="chip gray" data-a="nav" data-v="sync">'+(S.user?'同期 ON':'同期 OFF')+'</button></div><div class="cards">'+
 [['見たい','sky'],['視聴中','mint'],['視聴済','lav'],['保留','gray']].map(function(x){return '<button class="card" style="background:var(--'+x[1]+')" data-a="gost" data-v="'+x[0]+'"><b>'+c(x[0])+'</b><span>'+x[0]+'</span></button>'}).join('')+
 '<button class="card" style="background:var(--sky)" data-a="gost" data-v="fav"><b>'+works.filter(function(w){return w.fav}).length+'</b><span>お気に入り</span></button></div><div class="scroll">'+chips(KI,'','gok',false)+'</div><div class="row"><h2>最近追加した作品</h2><button class="lnk" data-a="nav" data-v="list">すべて見る</button></div>'+(works.length?'<div class="grid">'+gridHtml(rec)+'</div>':empty())+'</div>'}
