@@ -474,7 +474,7 @@ function sec(t,rows){return '<div class="stack" style="gap:10px"><h2>'+t+'</h2>'
 function statsView(){var done=watchedUnits(),rated=done.filter(function(w){return effRank(w)});
 var avgOf=function(l){return l.length?l.reduce(function(a,w){return a+RV[effRank(w)]},0)/l.length:0};
 var near=function(v){return RANKS[10-Math.min(10,Math.max(1,Math.round(v)))]};
-var cy=new Date().getFullYear(),ty=done.filter(function(w){return vy(w)===cy}).length,sc=done.filter(function(w){return effRank(w)==='S'}).length
+var cy=new Date().getFullYear(),ty=done.filter(function(w){return vy(w)===cy}).length,sc=done.filter(function(w){return effRank(w)==='S'}).length;
 var cards='<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">'+[['視聴済',done.length+' 作品',''],['S評価',sc+' 作品','grk'],[cy+'年の視聴',ty+' 作品',''],['平均ランク',rated.length?near(avgOf(rated)):'—','']].map(function(c){var t=c[2]?'button':'div';return '<'+t+' class="card" style="background:var(--sky);height:80px"'+(c[2]?' data-a="'+c[2]+'" data-v="S"':'')+'><b>'+c[1]+'</b><span>'+c[0]+'</span></'+t+'>'}).join('')+'</div>';
 var cc=CO.map(function(c){return[c,done.filter(function(w){return w.country===c}).length]}).concat([['未設定',done.filter(function(w){return !w.country}).length]]).filter(function(x){return x[1]>0}).sort(function(a,b){return b[1]-a[1]}),cmax=cc.length?cc[0][1]:0;
 var gg=allGenres().map(function(g){var l=rated.filter(function(w){return w.genres.indexOf(g)>=0});return[g,l.length,avgOf(l)]}).filter(function(x){return x[1]>0}).sort(function(a,b){return b[2]-a[2]||b[1]-a[1]});
