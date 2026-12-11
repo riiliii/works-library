@@ -361,12 +361,16 @@ function prodYrMatch(w,a,b){
   if(yrOK(parseInt(w.year,10),a,b))return true;
   return (w.seasons||[]).some(function(s){return yrOK(parseInt(s.year,10),a,b)});
 }
-function filtered(){return sortW(works.filter(function(w){return(!S.st||(S.st==='fav'?w.fav:w.status===S.st))&&(!S.fc||w.country===S.fc)&&(!S.fk.length||S.fk.some(function(k){return w.kinds.indexOf(k)>=0}))&&(!S.fg.length||S.fg.every(function(g){return w.genres.indexOf(g)>=0}))&&(!S.ft.length||S.ft.every(function(t){return w.tags.indexOf(t)>=0}))&&(!S.rn.length||S.rn.indexOf(effRank(w))>=0)&&prodYrMatch(w,S.py1,S.py2)&&yrOK(vy(w),S.vy1,S.vy2)&&(!S.q||hit(w,S.q))}))}
+/*　シーズン個別カウント　*/
+function stHas(w,s){var ss=w.seasons||[];return ss.length?ss.some(function(x){return x.status===s}):w.status===s}
+function stCount(s){return works.reduce(function(n,w){var ss=w.seasons||[];return n+(ss.length?ss.filter(function(x){return x.status===s}).length:(w.status===s?1:0))},0)}
+function watchedUnits(){var out=[];works.forEach(function(w){var ss=w.seasons||[];if(ss.length){ss.forEach(function(s){if(s.status==='視聴済')out.push({country:w.country,genres:w.genres||[],rank:s.rank||'',sd:s.sd,ed:s.ed,wy:s.wy,status:'視聴済'})})}else if(w.status==='視聴済')out.push(w)});return out}
+function filtered(){return sortW(works.filter(function(w){return(!S.st||(S.st==='fav'?w.fav:stHas(w,S.st)))&&(!S.fc||w.country===S.fc)&&(!S.fk.length||S.fk.some(function(k){return w.kinds.indexOf(k)>=0}))&&(!S.fg.length||S.fg.every(function(g){return w.genres.indexOf(g)>=0}))&&(!S.ft.length||S.ft.every(function(t){return w.tags.indexOf(t)>=0}))&&(!S.rn.length||S.rn.indexOf(effRank(w))>=0)&&prodYrMatch(w,S.py1,S.py2)&&yrOK(vy(w),S.vy1,S.vy2)&&(!S.q||hit(w,S.q))}))}
 function hasCond(){return S.q||S.st||S.fc||S.fk.length||S.fg.length||S.ft.length||S.rn.length||S.py1||S.py2||S.vy1||S.vy2}
 function gridHtml(l,nocap){return l.length?l.map(function(w){return poster(w,nocap)}).join(''):''}
 function empty(){return '<div class="empty">まだ作品がありません<button class="chip" data-a="sample">サンプルを入れてみる</button></div>'}
 function backRow(t){return '<div class="row" style="justify-content:flex-start"><button class="chip gray" data-a="nav" data-v="home" style="width:44px;padding:0" aria-label="戻る">←</button><h1 style="font-size:20px">'+t+'</h1></div>'}
-function home(){var c=function(s){return works.filter(function(w){return w.status===s}).length};var rec=works.slice().sort(function(a,b){return b.id-a.id}).slice(0,6);
+function home(){var c=stCount;{return works.filter(function(w){return w.status===s}).length};var rec=works.slice().sort(function(a,b){return b.id-a.id}).slice(0,6);
 return '<div class="stack"><h1>My Collection</h1><input class="inp" id="hq" placeholder="作品・出演者・タグを検索" aria-label="作品・出演者・タグを検索"><div class="scroll"><button class="chip" data-a="nav" data-v="stats">統計</button><button class="chip" data-a="nav" data-v="cal">視聴履歴</button><button class="chip" data-a="nav" data-v="backup">バックアップ</button><button class="chip gray" data-a="nav" data-v="sync">'+(S.user?'同期 ON':'同期 OFF')+'</button></div><div class="cards">'+
 [['見たい','sky'],['視聴中','mint'],['視聴済','lav'],['保留','gray']].map(function(x){return '<button class="card" style="background:var(--'+x[1]+')" data-a="gost" data-v="'+x[0]+'"><b>'+c(x[0])+'</b><span>'+x[0]+'</span></button>'}).join('')+
 '<button class="card" style="background:var(--sky)" data-a="gost" data-v="fav"><b>'+works.filter(function(w){return w.fav}).length+'</b><span>お気に入り</span></button></div><div class="scroll">'+chips(KI,'','gok',false)+'</div><div class="row"><h2>最近追加した作品</h2><button class="lnk" data-a="nav" data-v="list">すべて見る</button></div>'+(works.length?'<div class="grid">'+gridHtml(rec)+'</div>':empty())+'</div>'}
@@ -467,7 +471,7 @@ function tagsView(){
 
 function barRow(label,val,max,right){return '<div style="display:flex;align-items:center;gap:8px"><span style="width:88px;font-size:13px;flex:none">'+esc(label)+'</span><div style="flex:1;height:10px;border-radius:5px;background:var(--gray)"><div style="width:'+(max?Math.round(val/max*100):0)+'%;height:100%;border-radius:5px;background:var(--acc)"></div></div><span class="mut" style="width:76px;text-align:right;flex:none">'+esc(right)+'</span></div>'}
 function sec(t,rows){return '<div class="stack" style="gap:10px"><h2>'+t+'</h2>'+(rows?'<div class="stack" style="gap:8px">'+rows+'</div>':'<div class="mut">まだデータがありません</div>')+'</div>'}
-function statsView(){var done=works.filter(function(w){return w.status==='視聴済'}),rated=done.filter(function(w){return effRank(w)});
+function statsView(){var done=watchedUnits(),rated=done.filter(function(w){return effRank(w)});
 var avgOf=function(l){return l.length?l.reduce(function(a,w){return a+RV[effRank(w)]},0)/l.length:0};
 var near=function(v){return RANKS[10-Math.min(10,Math.max(1,Math.round(v)))]};
 var cy=new Date().getFullYear(),ty=done.filter(function(w){return vy(w)===cy}).length,sc=works.filter(function(w){return effRank(w)==='S'}).length;
