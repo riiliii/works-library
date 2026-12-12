@@ -751,7 +751,7 @@ function accSection(key,title,badge,bodyHtml){
   var open=!!S.acc[key];
   return '<div class="acc-box"><button type="button" class="acc-btn" data-a="acc" data-k="'+key+'" aria-expanded="'+open+'"><span>'+esc(title)+(badge?' <span class="pill">'+esc(badge)+'</span>':'')+'</span><span class="mut">'+(open?'▲':'▼')+'</span></button>'+(open?'<div class="acc-body">'+bodyHtml+'</div>':'')+'</div>';
 }
-
+(S.dup&&works.filter(function(x){return x.id===S.dup})[0]?'<div class="stack" style="gap:8px;padding:12px;border-radius:16px;background:var(--lav)"><div class="lab">似た作品が登録済みです：'+esc(works.filter(function(x){return x.id===S.dup})[0].title)+'</div><div class="row" style="gap:8px"><button class="btn sub" data-a="dupopen" data-id="'+S.dup+'">その作品を開く</button><button class="btn sub" data-a="dupok">それでも追加</button></div></div>':'')+
 function add(){var d=S.d,ser=(d.seasons||[]).length>0;
 var dateBody=dateRow('開始日','sd',d.sd,'td1')+dateRow('終了日','ed',d.ed,'td2')+'<div class="row" style="gap:8px"><span class="mut" style="width:56px;flex:none">年だけ</span><input class="inp" id="wy" type="number" inputmode="numeric" placeholder="例：2024" value="'+esc(d.wy||'')+'" aria-label="見ていた年" style="flex:1"></div>';
 var memoBody='<textarea class="inp" id="mm" rows="3" maxlength="300" placeholder="見終わった感想を少しだけ" aria-label="ひとことメモ" style="height:96px;padding:12px 18px;border-radius:16px;resize:none;background:var(--bg)">'+esc(d.memo||'')+'</textarea>';
