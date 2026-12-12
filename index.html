@@ -555,6 +555,19 @@ function tmSearch(q){
     return med.concat(ppl);
   });
 }
+// 重複検知
+function normT(s){return String(s||'').toLowerCase().replace(/[\s\u3000・:：\-－―~〜!！?？\.。、,，'"“”‘’「」『』()（）\[\]]/g,'')}
+function findDup(d){
+  var t=normT(d.title);if(!t)return null;
+  return works.filter(function(w){
+    if(w.id===S.edit)return false;
+    if(d.sid&&w.sid&&String(w.sid)===String(d.sid)&&w.smt===d.smt)return true;
+    if(d.alid&&w.alid&&String(w.alid)===String(d.alid))return true;
+    if(normT(w.title)===t)return true;
+    return (w.seasons||[]).some(function(s){return s.title&&normT(s.title)===t});
+  })[0]||null;
+}
+
 function tvItem(o){var s=o.show,im=s.image||{},tp=s.type||'',cd=(s.network&&s.network.country&&s.network.country.code)||(s.webChannel&&s.webChannel.country&&s.webChannel.country.code)||'',g=[];(s.genres||[]).forEach(function(n){if(TVG[n])addG(g,TVG[n])});
 var isVar=/^(Reality|Variety|Talk Show|Game Show)$/.test(tp);
 return{src:'tv',id:s.id,title:s.name,year:(s.premiered||'').slice(0,4),poster:(im.original||im.medium||'').replace('http://','https://'),thumb:(im.medium||im.original||'').replace('http://','https://'),country:cd?(CC[cd]||'その他'):(LNG[s.language]||'その他'),kinds:isVar?['バラエティ']:tp==='Animation'?['アニメ']:['ドラマ'],genres:rom(g),overview:(s.summary||'').replace(/<[^>]+>/g,''),kind:isVar?'バラエティ（TVmaze）':'TV（TVmaze）'}}
