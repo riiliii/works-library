@@ -967,7 +967,7 @@ document.addEventListener('click',function(e){
     S.acc.f_vyear = false;
   }
   else if(a==='so'){S.sort=v}else if(a==='menu'){S.menu=!S.menu;S.rm=false}else if(a==='rm'){if(!S.rm){S.rm=true}else{var gone=works.filter(isSample);works=works.filter(function(x){return !isSample(x)});gone.forEach(function(g){pushDel(g.id)});save();S.menu=false;S.rm=false}}
-  else if(a==='new'){if(S.v!=='add')S.from=S.v;S.v='add';S.edit=null;S.d=blank();S.relOrig=[];S.del=false;S.tq='';S.res=[];S.msg='';S.who='';S.ntag=false;S.ngenre=false;S.sx=-1;S.rl={open:false,q:''};S.lk=newLk();resetAcc();rp()}
+  else if(a==='new'){if(S.v!=='add')S.from=S.v;S.v='add';S.edit=null;S.d=blank();S.relOrig=[];S.del=false;S.tq='';S.res=[];S.msg='';S.who='';S.ntag=false;S.ngenre=false;S.sx=-1;S.rl={open:false,q:''};S.lk=newLk();resetAcc();rp();S.dup=null;S.dupOk=false;}
   else if(a==='edit'){S.from=S.v;openWork(Number(b.dataset.id))}
   else if(a==='back'){S.v=S.from||'list';rp()}
   else if(a==='tk'){var tkv=document.getElementById('tk').value.replace(/\s/g,'');if(tkv){TOKEN=tkv;try{localStorage.setItem('tmdb-token',tkv)}catch(e){}}}
@@ -1038,9 +1038,11 @@ document.addEventListener('click',function(e){
   else if(a==='fblogin'||a==='fbsignup'){var em=document.getElementById('fe').value.trim(),pw=document.getElementById('fp').value;if(!em||!pw){fmsg('メールとパスワードを入力してください');return}fmsg(a==='fblogin'?'ログイン中…':'登録中…');fbBoot();fbInit().then(function(f){return a==='fblogin'?f.m[1].signInWithEmailAndPassword(f.auth,em,pw):f.m[1].createUserWithEmailAndPassword(f.auth,em,pw)}).catch(function(er){fmsg(errMsg(er))});return}
   else if(a==='fblogout'){if(FB)FB.m[1].signOut(FB.auth);S.sync=''}
   else if(a==='fbreset'){if(FB)FB.m[1].signOut(FB.auth);stopSync();if(AU){AU();AU=null}FB=null;S.user=null;SY.uid='';S.sync='';try{localStorage.removeItem('fb-config')}catch(e){}}
-  else if(a==='save'){if(!commitWork())return;S.v=dest();rp()}
+  else if(a==='save'){var dp=(!S.edit&&!S.dupOk)?findDup(S.d):null;if(dp){S.dup=dp.id;render();return}if(!commitWork())return;S.dupOk=false;S.dup=null;S.v=dest();rp()}
   else if(a==='del'){if(!S.del){S.del=true}else{var dw=S.edit;(S.d.rel||[]).concat(S.relOrig||[]).forEach(function(id){relLink(id,dw,false)});works=works.filter(function(x){return x.id!==dw});pushDel(dw);save();S.v=dest()}}
   else if(a==='sample'){['サンプル作品 1','サンプル作品 2','サンプル作品 3','サンプル作品 4','サンプル作品 5','サンプル作品 6'].forEach(function(t,i){var sw={id:Date.now()+i,sample:true,title:t,country:CO[i%6],kinds:[KI[i%KI.length]],genres:[GN[i%20]],status:ST[i%4],rank:['S','A','B','C','D','E'][i],tags:[],fav:i%3===0};works.push(sw);push(sw)});save()}
+  else if(a==='dupopen'){var did=Number(b.dataset.id);S.dup=null;openWork(did)}
+  else if(a==='dupok'){S.dupOk=true;S.dup=null}
   render();
   if(a==='ppo'&&S.pp.open)loadPosters();
   if(a==='sppo'&&S.spp.open)loadSeasonPosters(ix);
