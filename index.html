@@ -156,7 +156,7 @@ var HG=[];try{HG=JSON.parse(localStorage.getItem('hidden-genres-v1')||'[]')}catc
 var TOKEN='';try{TOKEN=localStorage.getItem('tmdb-token')||''}catch(e){}
 var TM=null,LV='';
 var FB=null,AU=null,SY={uid:'',uw:null,ut:null,ug:null};
-var S={menu:false,rm:false,v:'home',from:'',st:'',fc:'',fk:[],fg:[],ft:[],rn:[],py1:'',py2:'',vy1:'',vy2:'',q:'',sort:'new',edit:null,d:null,del:false,tq:'',res:[],msg:'',who:'',ntag:false,ngenre:false,user:null,sync:'',pp:{open:false,list:[],msg:''},spp:{open:false,list:[],msg:''},pv:{open:false,msg:'',data:null,extra:[],guess:false},sx:-1,rl:{open:false,q:''},si:{open:false,q:'',delOrig:true,queuedDel:[],queuedLink:[]},lk:{name:'',url:'',other:'',rep:-1},relOrig:[],acc:{seasons:false,dates:false,links:false,rel:false,memo:false},detailId:null,seriesPick:-1,zoom:'',tm:{edit:false,tab:'tag',selT:[],selG:[],cfm:'',bulkCfm:false}};
+var S={menu:false,rm:false,v:'home',from:'',st:'',fc:'',fk:[],fg:[],ft:[],rn:[],py1:'',py2:'',vy1:'',vy2:'',q:'',sort:'new',edit:null,d:null,del:false,tq:'',res:[],msg:'',who:'',ntag:false,ngenre:false,user:null,sync:'',pp:{open:false,list:[],msg:''},spp:{open:false,list:[],msg:''},pv:{open:false,msg:'',data:null,extra:[],guess:false},sx:-1,rl:{open:false,q:''},si:{open:false,q:'',delOrig:true,queuedDel:[],queuedLink:[]},lk:{name:'',url:'',other:'',rep:-1},relOrig:[],acc:{seasons:false,dates:false,links:false,rel:false,memo:false},detailId:null,seriesPick:-1,zoom:'',shOverview:false,tm:{edit:false,tab:'tag',selT:[],selG:[],cfm:'',bulkCfm:false}};
 function toast(m){var el=document.getElementById('toast');if(!el){el=document.createElement('div');el.id='toast';el.className='toast';document.body.appendChild(el)}el.textContent=m;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){el.style.display='none'},7000)}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(works));return true}catch(e){toast('この端末の保存容量がいっぱいで、保存できませんでした。バックアップ画面の「画像を軽くする」を試すか、画像の多い作品を整理してください。');return false}}
 function saveCT(){try{localStorage.setItem('tags-v1',JSON.stringify(CT));localStorage.setItem('hidden-tags-v1',JSON.stringify(HT))}catch(e){}pushCT()}
@@ -880,6 +880,15 @@ function renderSheet(){
     h+='</div>';
   }
 
+  if(w.overview){
+    h+='<div class="stack" style="gap:6px;padding-top:4px;border-top:1px solid var(--line)">'+
+      '<button type="button" class="acc-btn" data-a="shov" aria-expanded="'+!!S.shOverview+'" style="padding:6px 2px;min-height:40px;background:none">'+
+        '<span>あらすじ</span>'+
+        '<span class="mut">'+(S.shOverview?'▲ 閉じる':'▼ 見る')+'</span>'+
+      '</button>'+
+      (S.shOverview?'<div class="memo-box">'+esc(w.overview)+'</div>':'')+
+    '</div>';
+  }
   h+='</div></div>';
   el.innerHTML=h;
   var nc=el.querySelector('.detail-card');if(nc)nc.scrollTop=keepTop;
@@ -921,12 +930,13 @@ document.addEventListener('click',function(e){
   else if(a==='shclose'){S.detailId=null;renderSheet();return}
   else if(a==='zoom'){var zw=works.filter(function(x){return x.id===Number(b.dataset.id)})[0];if(zw){var zs=(zw.seasons||[])[ix],zp=(zs&&zs.poster)||zw.poster||((zw.seasons||[])[0]&&zw.seasons[0].poster)||'';if(zp){S.zoom=zp;renderZoom()}else toast('このカードには画像がありません')}return}
   else if(a==='zclose'){S.zoom='';renderZoom();return}
-  else if(a==='cardopen'){S.from=S.v;S.detailId=Number(b.dataset.id);S.seriesPick=-1;renderSheet();return}
+  else if(a==='cardopen'){S.from=S.v;S.detailId=Number(b.dataset.id);S.seriesPick=-1;S.shOverview=false;renderSheet();return}
   else if(a==='dtfav'){var fw=works.filter(function(x){return x.id===Number(b.dataset.id)})[0];if(fw){fw.fav=!fw.fav;fw.u=Date.now();push(fw);save();render()}return}
   else if(a==='shsx'){S.seriesPick=(ix<0||S.seriesPick===ix)?-1:ix;renderSheet();return}
   else if(a==='shnext'){var nw0=works.filter(function(x){return x.id===Number(b.dataset.id)})[0];if(nw0&&(nw0.seasons||[]).length>1){var cur=S.seriesPick>=0?S.seriesPick:0;S.seriesPick=(cur+1)%nw0.seasons.length;renderSheet()}return}
   else if(a==='shedit'){var swid=Number(b.dataset.id),ssx=Number(b.dataset.sx||0);S.detailId=null;openWork(swid,ssx)}
-  else if(a==='shgo'){S.detailId=Number(b.dataset.id);S.seriesPick=-1;renderSheet();return}
+  else if(a==='shgo'){S.detailId=Number(b.dataset.id);S.seriesPick=-1;S.shOverview=false;renderSheet();return}
+  else if(a==='shov'){S.shOverview=!S.shOverview;renderSheet();return}
   else if(a==='acc'){var k=b.dataset.k;S.acc[k]=!S.acc[k]}
   else if(a==='gost'){S.v='search';S.st=v;rf();S.q=''}
   else if(a==='gok'){S.v='search';S.st='';rf();S.fk=[v];S.q=''}
