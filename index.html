@@ -229,9 +229,9 @@ function recalc(w){
   w.sd=sd[0]||'';
   w.ed=ed.length?ed[ed.length-1]:'';
   w.wy=(!w.sd&&!w.ed&&wy.length)?String(Math.max.apply(null,wy)):'';
-  /* シーズンの制作年が入っていれば、シリーズ全体の代表制作年（一番古い年）に同期 */
-  var py=ss.map(function(s){return parseInt(s.year,10)}).filter(function(n){return !isNaN(n)&&n>0});
-  if(py.length)w.year=String(Math.min.apply(null,py));
+  /* シリーズ全体の年代は、最後のシーズンの放送年を参照 */
+  var lastSeasonYear=parseInt(ss[ss.length-1].year,10);
+  if(!isNaN(lastSeasonYear)&&lastSeasonYear>0)w.year=String(lastSeasonYear);
 }
 function mkSeasons(items,st){return items.map(function(z){return{n:z.n,title:z.title||'',status:st,rank:'',year:z.year||'',sd:'',ed:'',wy:'',poster:z.poster||''}})}
 function sxi(){var n=(S.d&&S.d.seasons||[]).length;return n?Math.min(Math.max(S.sx,0),n-1):-1}
