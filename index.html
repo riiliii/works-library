@@ -354,7 +354,8 @@ function poster(w,nocap){
 }
 function chips(list,cur,act,all){var h=all?'<button class="chip'+(cur===''?' on':'')+'" data-a="'+act+'" data-v="">すべて</button>':'';return h+list.map(function(x){return '<button class="chip'+(cur===x?' on':'')+'" data-a="'+act+'" data-v="'+x+'">'+x+'</button>'}).join('')}
 function mchips(list,arr,act){return list.map(function(x){return '<button class="chip'+(arr.indexOf(x)>=0?' on':'')+'" data-a="'+act+'" data-v="'+esc(x)+'">'+esc(x)+'</button>'}).join('')}
-function sortW(l){var f=S.sort;return l.sort(function(a,b){return f==='score'?(RV[effRank(b)]||0)-(RV[effRank(a)]||0):f==='old'?a.id-b.id:f==='kana'?a.title.localeCompare(b.title,'ja'):f==='year'?vy(b)-vy(a):b.id-a.id})}
+function sortYear(w){var y=parseInt(w.year,10);return isNaN(y)||y<=0?0:y}
+function sortW(l){var f=S.sort;return l.sort(function(a,b){return f==='score'?(RV[effRank(b)]||0)-(RV[effRank(a)]||0):f==='old'?a.id-b.id:f==='kana'?a.title.localeCompare(b.title,'ja'):f==='year'?(sortYear(b)-sortYear(a))||b.id-a.id:b.id-a.id})}
 function yrOK(y,a,b){if(!a&&!b)return true;if(!y||isNaN(y))return false;if(a&&!(y>=+a))return false;if(b&&!(y<=+b))return false;return true}
 function prodYrMatch(w,a,b){
   if(!a&&!b)return true;
